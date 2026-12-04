@@ -1,2 +1,2 @@
 # standbyclock
-Vibecoded Standby Clocl
+Vibecoded Standby Clock
