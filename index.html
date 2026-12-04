@@ -236,6 +236,21 @@
       gap: 1.65rem;
     }
 
+    /* Hide Weather Widget state */
+    body.hide-weather .standby-grid {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 0;
+    }
+
+    body.hide-weather .weather-panel {
+      display: none;
+    }
+
+    body.hide-weather .reference-clock-wrapper {
+      --u: clamp(2.85rem, 6.2vw, 6.1rem);
+    }
+
     /* ==========================================================================
        1. EXACT REFERENCE CLOCK & DATE MONOLITH
        Reproducing the exact proportions measured from the uploaded image:
@@ -927,6 +942,13 @@
         <span class="btn-label" id="layoutBtnLabel">Bedside Split</span>
       </button>
 
+      <button type="button" class="ctrl-btn" id="weatherVisBtn" title="Hide or Show Weather Widget (Shortcut: W)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+        </svg>
+        <span class="btn-label" id="weatherVisBtnLabel">Hide Weather</span>
+      </button>
+
       <button type="button" class="ctrl-btn" id="openSettingsBtn" title="Change Weather Region & Display Options (Shortcut: S)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -1089,7 +1111,13 @@
       <div class="settings-divider"></div>
 
       <!-- Optional Clock Customizations -->
-      <span class="modal-section-label">Clock Display Options</span>
+      <span class="modal-section-label">Clock & Widget Display Options</span>
+      <div class="toggle-row">
+        <span>Show Weather Widget</span>
+        <button type="button" class="toggle-switch is-on" id="toggleWeatherVisModalBtn" aria-pressed="true">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
       <div class="toggle-row">
         <span>Show Live Seconds Indicator (:SS)</span>
         <button type="button" class="toggle-switch" id="toggleSecondsBtn" aria-pressed="false">
@@ -1248,7 +1276,8 @@
         THEME: 'standby_display_theme_v1',
         LAYOUT: 'standby_display_layout_v1',
         SECONDS: 'standby_show_seconds_v1',
-        FORMAT24: 'standby_use_24h_v1'
+        FORMAT24: 'standby_use_24h_v1',
+        SHOW_WEATHER: 'standby_show_weather_v1'
       };
 
       const PRESET_REGIONS = [
@@ -1443,12 +1472,15 @@
       let currentLayout = safeGetStorage(STORAGE_KEYS.LAYOUT, 'split');
       showSeconds = safeGetStorage(STORAGE_KEYS.SECONDS, false);
       use24HourFormat = safeGetStorage(STORAGE_KEYS.FORMAT24, true);
+      let showWeatherWidget = safeGetStorage(STORAGE_KEYS.SHOW_WEATHER, true);
 
       const themeBtnLabelEl = document.getElementById('themeBtnLabel');
       const layoutBtnLabelEl = document.getElementById('layoutBtnLabel');
+      const weatherVisBtnLabelEl = document.getElementById('weatherVisBtnLabel');
       const themeOptionBtns = document.querySelectorAll('[data-theme-choice]');
       const toggleSecondsBtn = document.getElementById('toggleSecondsBtn');
       const toggle24hBtn = document.getElementById('toggle24hBtn');
+      const toggleWeatherVisModalBtn = document.getElementById('toggleWeatherVisModalBtn');
 
       function applyTheme(themeId) {
         currentThemeId = themeId;
@@ -1473,13 +1505,24 @@
       function applyClockFlags() {
         document.body.classList.toggle('show-seconds', showSeconds);
         document.body.classList.toggle('use-12h', !use24HourFormat);
+        document.body.classList.toggle('hide-weather', !showWeatherWidget);
 
         toggleSecondsBtn.classList.toggle('is-on', showSeconds);
         toggleSecondsBtn.setAttribute('aria-pressed', String(showSeconds));
 
         toggle24hBtn.classList.toggle('is-on', use24HourFormat);
         toggle24hBtn.setAttribute('aria-pressed', String(use24HourFormat));
+
+        toggleWeatherVisModalBtn.classList.toggle('is-on', showWeatherWidget);
+        toggleWeatherVisModalBtn.setAttribute('aria-pressed', String(showWeatherWidget));
+        weatherVisBtnLabelEl.textContent = showWeatherWidget ? 'Hide Weather' : 'Show Weather';
         updateISTClock();
+      }
+
+      function toggleWeatherWidgetVisibility() {
+        showWeatherWidget = !showWeatherWidget;
+        safeSetStorage(STORAGE_KEYS.SHOW_WEATHER, showWeatherWidget);
+        applyClockFlags();
       }
 
       document.getElementById('themeCycleBtn').addEventListener('click', () => {
@@ -1509,6 +1552,9 @@
         safeSetStorage(STORAGE_KEYS.FORMAT24, use24HourFormat);
         applyClockFlags();
       });
+
+      document.getElementById('weatherVisBtn').addEventListener('click', toggleWeatherWidgetVisibility);
+      toggleWeatherVisModalBtn.addEventListener('click', toggleWeatherWidgetVisibility);
 
       document.getElementById('refreshWeatherBtn').addEventListener('click', () => {
         fetchLiveWeatherForRegion(currentRegion);
@@ -1572,6 +1618,8 @@
           toggleFullScreen();
         } else if (e.key === 's' || e.key === 'S') {
           openSettingsModal();
+        } else if (e.key === 'w' || e.key === 'W') {
+          toggleWeatherWidgetVisibility();
         }
       });
 
