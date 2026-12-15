@@ -4,29 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>StandBy Mode — IST Bedside Clock & Live Weather</title>
-  <!-- Google Fonts matching the exact reference image typography: Six Caps / Bebas Neue (tall ultra-condensed sans-serif) & Alex Brush / Great Vibes (flowing brush script) + Inter for clean Apple StandBy weather readouts -->
+  <!-- Google Fonts: Bebas Neue & Alex Brush (Classic Reference), Inter (UI & Calendar), Barlow Condensed (Apple StandBy Digital), Fredoka (Apple StandBy Float) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Bebas+Neue&family=Great+Vibes&family=Inter:wght@300;400;500;600&family=Oswald:wght@300;400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Barlow+Condensed:wght@600;700&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Great+Vibes&family=Inter:wght@300;400;500;600;700&family=Oswald:wght@300;400&display=swap" rel="stylesheet" />
 
   <style>
     :root {
-      /* Default Theme: OLED Pure Black (Apple StandBy Bedside) */
+      /* StandBy Mode Digit Colors (Declared on :root only so body[data-theme] never shadows them) */
+      --sb-digital-color: #6ec97a;
+      --sb-float-primary: #ff5644;
+      --sb-float-secondary: #ff857a;
+    }
+
+    :root, [data-theme="oled-black"] {
+      /* Default Theme: True 100% OLED Pure Black (#000000 everywhere, zero gradient gray) */
       --bg-primary: #000000;
-      --bg-gradient: radial-gradient(circle at 50% 50%, #0a0a0e 0%, #000000 100%);
+      --bg-gradient: none;
       --clock-condensed-color: rgba(255, 255, 255, 0.42);
       --clock-script-color: #ffffff;
-      --clock-script-shadow: 0 4px 22px rgba(0, 0, 0, 0.72);
-      --weather-card-bg: rgba(255, 255, 255, 0.04);
-      --weather-card-border: rgba(255, 255, 255, 0.085);
+      --clock-script-shadow: 0 6px 26px rgba(0, 0, 0, 0.85);
+      --weather-card-bg: rgba(255, 255, 255, 0.045);
+      --weather-card-border: rgba(255, 255, 255, 0.11);
       --text-primary: #ffffff;
       --text-secondary: rgba(255, 255, 255, 0.65);
       --text-muted: rgba(255, 255, 255, 0.40);
       --accent-color: #c37bcf;
-      --pill-bg: rgba(255, 255, 255, 0.075);
-      --pill-hover: rgba(255, 255, 255, 0.15);
-      --modal-bg: rgba(16, 16, 20, 0.95);
-      --modal-border: rgba(255, 255, 255, 0.14);
+      --pill-bg: rgba(255, 255, 255, 0.08);
+      --pill-hover: rgba(255, 255, 255, 0.16);
+      --modal-bg: rgba(12, 12, 16, 0.95);
+      --modal-border: rgba(255, 255, 255, 0.15);
     }
 
     /* Theme 2: Exact Reference Image Royal Purple (#9a28b1) */
@@ -35,7 +42,7 @@
       --bg-gradient: radial-gradient(circle at 50% 50%, #9c28b3 0%, #9a28b1 100%);
       --clock-condensed-color: #c37bcf;
       --clock-script-color: #ffffff;
-      --clock-script-shadow: 0 2px 10px rgba(102, 16, 122, 0.25);
+      --clock-script-shadow: 0 3px 14px rgba(102, 16, 122, 0.35);
       --weather-card-bg: rgba(255, 255, 255, 0.10);
       --weather-card-border: rgba(255, 255, 255, 0.20);
       --text-primary: #ffffff;
@@ -51,8 +58,8 @@
     /* Theme 3: Apple StandBy Night Mode Red (Low-lux bedside) */
     [data-theme="night-red"] {
       --bg-primary: #000000;
-      --bg-gradient: radial-gradient(circle at 50% 50%, #0d0202 0%, #000000 100%);
-      --clock-condensed-color: rgba(255, 59, 48, 0.42);
+      --bg-gradient: none;
+      --clock-condensed-color: rgba(255, 59, 48, 0.48);
       --clock-script-color: #ff3b30;
       --clock-script-shadow: 0 4px 24px rgba(0, 0, 0, 0.88);
       --weather-card-bg: rgba(255, 45, 32, 0.05);
@@ -71,7 +78,7 @@
     [data-theme="charcoal"] {
       --bg-primary: #0c0d11;
       --bg-gradient: radial-gradient(circle at 50% 45%, #161821 0%, #0c0d11 100%);
-      --clock-condensed-color: rgba(226, 232, 240, 0.40);
+      --clock-condensed-color: rgba(226, 232, 240, 0.44);
       --clock-script-color: #f8fafc;
       --clock-script-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
       --weather-card-bg: rgba(255, 255, 255, 0.045);
@@ -84,6 +91,20 @@
       --pill-hover: rgba(255, 255, 255, 0.16);
       --modal-bg: rgba(20, 22, 30, 0.95);
       --modal-border: rgba(255, 255, 255, 0.14);
+    }
+
+    /* STRICT DEEP BLACK OLED OVERRIDE WHEN IN STANDBY MODE */
+    body[data-app-mode="standby"] {
+      --bg-primary: #000000 !important;
+      --bg-gradient: none !important;
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.72);
+      --text-muted: rgba(255, 255, 255, 0.45);
+      --pill-bg: rgba(255, 255, 255, 0.09);
+      --pill-hover: rgba(255, 255, 255, 0.18);
+      --weather-card-border: rgba(255, 255, 255, 0.14);
+      background-color: #000000 !important;
+      background-image: none !important;
     }
 
     * {
@@ -114,7 +135,50 @@
       cursor: none !important;
     }
 
-    /* Top Discreet Control Bar (fades out completely when idle) */
+    /* ==========================================================================
+       BACKGROUND MEDIA LAYERS (Separate for Classic Mode & StandBy Mode)
+       ========================================================================== */
+    .bg-media-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+    }
+
+    body[data-app-mode="classic"].has-custom-bg #bgMediaLayer {
+      display: block;
+    }
+
+    body[data-app-mode="standby"].has-standby-bg #sbBgMediaLayer {
+      display: block;
+    }
+
+    .bg-media-layer img,
+    .bg-media-layer video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: none;
+    }
+
+    .bg-media-layer img.is-active,
+    .bg-media-layer video.is-active {
+      display: block;
+    }
+
+    .bg-media-dimmer {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.48) 100%);
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       TOP DISCREET CONTROL BAR (Auto-hides after 3.5s inactivity)
+       ========================================================================== */
     .standby-top-bar {
       position: fixed;
       top: 0;
@@ -124,7 +188,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 1.1rem 1.75rem;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
       opacity: 1;
       transform: translateY(0);
       transition: opacity 0.5s ease, transform 0.5s ease;
@@ -135,6 +200,13 @@
       opacity: 0;
       transform: translateY(-8px);
       pointer-events: none;
+    }
+
+    .top-left-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
     }
 
     .ist-lock-badge {
@@ -167,24 +239,30 @@
       box-shadow: 0 0 8px rgba(255, 69, 58, 0.8);
     }
 
+    body[data-app-mode="standby"] .ist-pulse-dot {
+      background-color: #ff9500;
+      box-shadow: 0 0 8px rgba(255, 149, 0, 0.8);
+    }
+
     .controls-group {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .ctrl-btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.42rem 0.82rem;
+      gap: 0.38rem;
+      padding: 0.42rem 0.78rem;
       border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--weather-card-border);
       color: var(--text-secondary);
       font-family: inherit;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 500;
       cursor: pointer;
       backdrop-filter: blur(12px);
@@ -201,13 +279,125 @@
       transform: scale(0.97);
     }
 
+    .ctrl-btn.is-highlighted {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
     .ctrl-btn svg {
       width: 14px;
       height: 14px;
       stroke-width: 2;
+      flex-shrink: 0;
     }
 
-    /* Main StandBy Stage */
+    /* Mode-specific toolbar visibility */
+    body[data-app-mode="standby"] .classic-only-ctrl {
+      display: none !important;
+    }
+    body[data-app-mode="classic"] .standby-only-ctrl {
+      display: none !important;
+    }
+
+    /* StandBy Style Switcher Segmented Pill */
+    .sb-style-switcher {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 0.18rem;
+      gap: 0.15rem;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .sb-style-btn {
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.62);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .sb-style-btn:hover {
+      color: #ffffff;
+    }
+
+    .sb-style-btn.is-active {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Apple-style Digit Color Picker Bar (Bottom-center discreet pill for Digital & Float) */
+    .sb-color-dock {
+      position: fixed;
+      bottom: 1.35rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: none;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.48rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(20, 20, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      opacity: 1;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    body[data-app-mode="standby"].show-digit-colors .sb-color-dock {
+      display: inline-flex;
+    }
+
+    body.is-idle .sb-color-dock {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+    }
+
+    .sb-color-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.58);
+      margin-right: 0.15rem;
+    }
+
+    .sb-color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      padding: 0;
+    }
+
+    .sb-color-dot:hover {
+      transform: scale(1.15);
+    }
+
+    .sb-color-dot.is-active {
+      border-color: #ffffff;
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.65);
+    }
+
+    /* ==========================================================================
+       MODE 1: CLASSIC STAGE (Original Reference Clock + Compact Weather Widget)
+       ========================================================================== */
     .standby-stage {
       width: 100%;
       height: 100%;
@@ -216,6 +406,11 @@
       justify-content: center;
       padding: 2rem 3.5rem;
       position: relative;
+      z-index: 2;
+    }
+
+    body[data-app-mode="standby"] #standbyStage {
+      display: none;
     }
 
     .standby-grid {
@@ -229,14 +424,12 @@
       transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Layout mode: Pure Center Focus (Reference Wallpaper Mode with bottom dock weather) */
     body[data-layout="center"] .standby-grid {
       grid-template-columns: 1fr;
       justify-items: center;
       gap: 1.65rem;
     }
 
-    /* Hide Weather Widget state */
     body.hide-weather .standby-grid {
       grid-template-columns: 1fr;
       justify-items: center;
@@ -251,15 +444,6 @@
       --u: clamp(2.85rem, 6.2vw, 6.1rem);
     }
 
-    /* ==========================================================================
-       1. EXACT REFERENCE CLOCK & DATE MONOLITH
-       Reproducing the exact proportions measured from the uploaded image:
-       - Time ('18:26') width: 215px, height: 118px -> Ultra-tall condensed sans
-       - Cursive ('Sunday') width: 213px, height: 85px -> Flowing brush script
-         pure white, overlapping bottom ~24% of '18:26' and top of date row
-       - Date ('16 TH MAY 2021') width: 215px, height: 33px -> Ultra-tall
-         condensed sans matching the exact horizontal width of '18:26'
-       ========================================================================== */
     .reference-clock-wrapper {
       display: flex;
       flex-direction: column;
@@ -282,7 +466,6 @@
       justify-content: center;
     }
 
-    /* Top Row: Tall Ultra-Condensed Time (18:26) */
     .ref-time-row {
       position: relative;
       z-index: 1;
@@ -297,7 +480,6 @@
       color: var(--clock-condensed-color);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      /* Gives the exact tall ultra-narrow aspect ratio (215x118) of the reference image */
       transform: scaleY(1.26);
       transform-origin: center bottom;
       transition: color 0.35s ease;
@@ -309,7 +491,6 @@
       transform: translateY(-0.05em);
     }
 
-    /* Optional subtle seconds readout if enabled in settings */
     .ref-time-seconds {
       font-family: 'Bebas Neue', 'Nimbus Sans Narrow', sans-serif;
       font-size: calc(var(--u) * 0.82);
@@ -325,7 +506,6 @@
       display: inline-block;
     }
 
-    /* Optional 12-hour AM/PM badge if toggled */
     .ref-time-ampm {
       font-family: 'Bebas Neue', 'Nimbus Sans Narrow', sans-serif;
       font-size: calc(var(--u) * 0.58);
@@ -339,7 +519,6 @@
       display: inline-block;
     }
 
-    /* Middle Overlapping Row: Pure White Brush Script Weekday ('Sunday') */
     .ref-weekday-script {
       position: relative;
       z-index: 10;
@@ -350,7 +529,6 @@
       line-height: 0.72;
       color: var(--clock-script-color);
       text-shadow: var(--clock-script-shadow);
-      /* Exact overlap with lower ~24% of the 18:26 time numerals and sweeping over the date top */
       margin-top: calc(var(--u) * -0.58);
       margin-bottom: calc(var(--u) * -0.14);
       white-space: nowrap;
@@ -360,7 +538,6 @@
       transition: color 0.35s ease;
     }
 
-    /* Bottom Row: Tall Ultra-Condensed Date ('16 TH MAY 2021') aligned to clock width */
     .ref-date-row {
       position: relative;
       z-index: 2;
@@ -379,9 +556,7 @@
       transition: color 0.35s ease;
     }
 
-    /* ==========================================================================
-       2. COMPACT LIVE WEATHER WIDGET (APPLE STANDBY MINI WIDGET)
-       ========================================================================== */
+    /* Compact Live Weather Widget */
     .weather-panel {
       display: flex;
       flex-direction: column;
@@ -548,7 +723,6 @@
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28));
     }
 
-    /* Weather Metrics Grid: Feels Like, Humidity, Wind Speed */
     .weather-metrics-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -592,6 +766,282 @@
       color: var(--text-primary);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       MODE 2: APPLE STANDBY MODE STAGE (4 EXACT MIRRORED REFERENCE CLOCKS)
+       ========================================================================== */
+    .apple-standby-stage {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 2;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    body[data-app-mode="standby"] .apple-standby-stage {
+      display: flex;
+    }
+
+    .sb-clock-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sb-clock-view.is-active {
+      display: flex;
+    }
+
+    /* --- STYLE 1: WIDE ANALOG CLOCK (Mirrors Image 1) --- */
+    .sb-analog-container {
+      width: min(94vw, 1380px);
+      height: min(86vh, 690px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #sbAnalogSvg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* --- STYLE 2: CIRCULAR ANALOG CLOCK + MONTHLY CALENDAR (Mirrors Image 2) --- */
+    .sb-calendar-layout {
+      width: min(92vw, 1080px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: clamp(1.5rem, 5vw, 5.5rem);
+    }
+
+    .sb-round-clock-box {
+      width: clamp(220px, 38vw, 430px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #sbRoundClockSvg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .sb-calendar-box {
+      width: clamp(230px, 39vw, 430px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    }
+
+    .sb-cal-month {
+      font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ff3b30;
+      margin-bottom: clamp(0.7rem, 1.4vw, 1.25rem);
+      padding-left: 0.35rem;
+    }
+
+    .sb-cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      margin-bottom: clamp(0.45rem, 1vw, 0.85rem);
+    }
+
+    .sb-cal-weekday {
+      font-size: clamp(0.82rem, 1.55vw, 1.25rem);
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .sb-cal-weekday.is-weekend {
+      color: #7c7c80;
+    }
+
+    .sb-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      row-gap: clamp(0.42rem, 1.1vw, 0.95rem);
+      text-align: center;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .sb-cal-day {
+      width: clamp(1.9rem, 3.6vw, 3.1rem);
+      height: clamp(1.9rem, 3.6vw, 3.1rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: clamp(0.92rem, 1.75vw, 1.45rem);
+      font-weight: 600;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sb-cal-day.is-weekend {
+      color: #7c7c80;
+    }
+
+    .sb-cal-day.is-today {
+      background-color: #ff3b30;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+
+    /* --- STYLE 3: TALL BOLD DIGITAL + TOP-RIGHT DATE/TEMP (Mirrors Image 3) --- */
+    .sb-digital-layout {
+      width: min(92vw, 1220px);
+      height: min(76vh, 620px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1.5rem, 4.5vw, 4.5rem);
+    }
+
+    .sb-digital-time-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.45rem, 1.4vw, 1.35rem);
+      height: clamp(10.5rem, 28vw, 25rem);
+      color: var(--sb-digital-color);
+      white-space: nowrap;
+      transition: color 0.25s ease;
+    }
+
+    .sb-digital-glyph-svg {
+      height: 100%;
+      width: auto;
+      display: block;
+      fill: currentColor;
+    }
+
+    .sb-digital-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      align-self: flex-start;
+      padding-top: clamp(1.2rem, 5vh, 4.5rem);
+      min-width: clamp(95px, 14vw, 180px);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    }
+
+    .sb-digital-date-line {
+      font-size: clamp(1.25rem, 2.7vw, 2.35rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.18;
+      white-space: nowrap;
+    }
+
+    .sb-digital-day-abbr {
+      color: #6ec97a;
+      margin-right: 0.22em;
+    }
+
+    .sb-digital-day-num {
+      color: #ffffff;
+    }
+
+    .sb-digital-temp-line {
+      font-size: clamp(1.35rem, 2.9vw, 2.5rem);
+      font-weight: 500;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-top: 0.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* --- STYLE 4: FLOAT OVERLAPPING BUBBLE DIGITS (Mirrors Image 4) --- */
+    .sb-float-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sb-float-clock {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 700;
+      font-size: clamp(7.2rem, 29vw, 30rem);
+      line-height: 0.85;
+      white-space: nowrap;
+      isolation: isolate;
+    }
+
+    .sb-float-digit {
+      display: inline-block;
+      position: relative;
+      mix-blend-mode: screen;
+      transition: color 0.25s ease;
+    }
+
+    .sb-float-d1 {
+      color: var(--sb-float-primary);
+      transform: rotate(-4deg) translateY(0.01em);
+      margin-right: -0.11em;
+      z-index: 1;
+    }
+
+    .sb-float-d2 {
+      color: var(--sb-float-secondary);
+      transform: rotate(2.5deg) translateY(-0.01em);
+      margin-right: -0.04em;
+      z-index: 2;
+    }
+
+    .sb-float-d3 {
+      color: var(--sb-float-primary);
+      transform: rotate(-2.5deg) translateY(0.01em);
+      margin-left: -0.04em;
+      margin-right: -0.08em;
+      z-index: 2;
+    }
+
+    .sb-float-d4 {
+      color: var(--sb-float-secondary);
+      transform: rotate(2deg) translateY(-0.01em);
+      z-index: 1;
+    }
+
+    .sb-float-colon {
+      position: relative;
+      z-index: 10;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.16em;
+      margin: 0 -0.03em;
+    }
+
+    .sb-float-dot {
+      width: 0.22em;
+      height: 0.22em;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #e5e7eb 55%, #9ca3af 100%);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
     }
 
     /* ==========================================================================
@@ -875,58 +1325,246 @@
       line-height: 1.45;
     }
 
-    /* Responsive adjustments for Tablets & Mobile Bedside */
+    /* ==========================================================================
+       RESPONSIVE ADJUSTMENTS (Desktop, Tablet, Mobile Landscape & Portrait)
+       ========================================================================== */
     @media (max-width: 960px) {
+      .standby-top-bar {
+        padding: 0.75rem 1.1rem;
+      }
       .standby-stage {
-        padding: 4.5rem 1.5rem 2rem 1.5rem;
+        padding: 3.4rem 1.25rem 1.25rem 1.25rem;
         overflow-y: auto;
       }
-      .standby-grid {
-        grid-template-columns: 1fr;
+      body[data-layout="split"]:not(.hide-weather) .standby-grid {
+        grid-template-columns: 1fr auto;
+        align-items: center;
         justify-items: center;
-        gap: 2.25rem;
+        gap: clamp(0.85rem, 3vw, 2rem);
       }
-      .reference-clock-wrapper {
-        --u: clamp(2.35rem, 11vw, 4.4rem);
+      body[data-layout="split"]:not(.hide-weather) .reference-clock-wrapper {
+        --u: clamp(1.45rem, 5.2vw, 3.6rem);
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.2);
+      }
+      body[data-layout="center"] .reference-clock-wrapper,
+      body.hide-weather .reference-clock-wrapper {
+        --u: clamp(2.2rem, 10.5vw, 4.4rem);
       }
       .weather-panel {
+        width: clamp(160px, 28vw, 232px);
+        max-width: clamp(160px, 28vw, 232px);
+        padding: 0.8rem 0.95rem;
+      }
+      body[data-layout="center"] .weather-panel {
         width: 240px;
         max-width: 240px;
-        padding: 0.9rem 1.05rem;
       }
     }
 
-    @media (max-width: 520px) {
+    @media (max-height: 540px) and (orientation: landscape) {
       .standby-top-bar {
-        padding: 0.85rem 1rem;
+        padding: 0.55rem 0.95rem;
       }
       .ctrl-btn span.btn-label {
         display: none;
       }
-      .reference-clock-wrapper {
-        --u: clamp(2.1rem, 13.5vw, 3.4rem);
+      .standby-stage {
+        padding: 2.2rem 1.5rem 0.85rem 1.5rem;
       }
-      .current-temp {
-        font-size: 1.95rem;
+      body[data-layout="split"]:not(.hide-weather) .standby-grid {
+        grid-template-columns: 1fr auto;
+        gap: clamp(1.25rem, 4vw, 2.5rem);
       }
-      .weather-icon-stage {
-        width: 42px;
-        height: 42px;
+      body[data-layout="split"]:not(.hide-weather) .reference-clock-wrapper {
+        --u: clamp(1.65rem, 9.5vh, 3.3rem);
+      }
+      body[data-layout="center"] .reference-clock-wrapper,
+      body.hide-weather .reference-clock-wrapper {
+        --u: clamp(1.85rem, 11vh, 3.8rem);
+      }
+      .weather-panel {
+        width: 205px;
+        max-width: 205px;
+        padding: 0.7rem 0.85rem;
+      }
+      .sb-round-clock-box {
+        width: clamp(170px, 68vh, 310px);
+      }
+      .sb-calendar-box {
+        width: clamp(185px, 70vh, 330px);
+      }
+      .sb-digital-time-wrap {
+        height: clamp(6.5rem, 60vh, 16rem);
+      }
+      .sb-float-clock {
+        font-size: clamp(6rem, 64vh, 18rem);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .sb-calendar-layout {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      .sb-digital-layout {
+        gap: 1.1rem;
+      }
+      .sb-digital-time-wrap {
+        height: clamp(6.2rem, 24vw, 10.5rem);
+      }
+      .sb-float-clock {
+        font-size: clamp(5.4rem, 26vw, 11rem);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .standby-top-bar {
+        padding: 0.65rem 0.75rem;
+      }
+      .ist-lock-badge {
+        font-size: 0.6rem;
+        padding: 0.28rem 0.55rem;
+      }
+      .ctrl-btn {
+        padding: 0.36rem 0.54rem;
+      }
+      .ctrl-btn span.btn-label {
+        display: none;
+      }
+      .sb-style-btn {
+        padding: 0.25rem 0.52rem;
+        font-size: 0.66rem;
+      }
+      .standby-stage {
+        padding: 3.2rem 0.65rem 1rem 0.65rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .standby-grid {
+        grid-template-columns: 1fr auto;
+        gap: 0.6rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .reference-clock-wrapper {
+        --u: clamp(1.18rem, 4.9vw, 1.85rem);
+        padding: calc(var(--u) * 0.25) calc(var(--u) * 0.1);
+      }
+      body[data-layout="center"] .reference-clock-wrapper,
+      body.hide-weather .reference-clock-wrapper {
+        --u: clamp(2.05rem, 12.5vw, 3.25rem);
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-panel {
+        width: 148px;
+        max-width: 148px;
+        padding: 0.65rem 0.72rem;
+        border-radius: 16px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .city-name-row {
+        font-size: 0.76rem;
+        max-width: 92px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .city-region-sub {
+        font-size: 0.58rem;
+        max-width: 92px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-status-pill {
+        font-size: 0.52rem;
+        padding: 0.14rem 0.36rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-main-row {
+        gap: 0.4rem;
+        margin: 0.1rem 0 0.5rem 0;
+      }
+      body[data-layout="split"]:not(.hide-weather) .current-temp {
+        font-size: 1.55rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .condition-label {
+        font-size: 0.66rem;
+        margin-top: 0.15rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-icon-stage {
+        width: 32px;
+        height: 32px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-metrics-grid {
+        gap: 0.28rem;
+        padding-top: 0.45rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .metric-label {
+        font-size: 0.46rem;
+        letter-spacing: 0.02em;
+      }
+      body[data-layout="split"]:not(.hide-weather) .metric-label svg {
+        display: none;
+      }
+      body[data-layout="split"]:not(.hide-weather) .metric-value {
+        font-size: 0.64rem;
       }
     }
   </style>
 </head>
-<body data-theme="oled-black" data-layout="split">
+<body data-theme="oled-black" data-layout="split" data-app-mode="classic">
+
+  <!-- Custom Uploaded Background Video / Image Layer (Classic Mode) -->
+  <div class="bg-media-layer" id="bgMediaLayer" aria-hidden="true">
+    <img id="bgImageEl" alt="" />
+    <video id="bgVideoEl" autoplay loop muted playsinline></video>
+    <div class="bg-media-dimmer"></div>
+  </div>
+
+  <!-- Custom Uploaded Background Image Layer (StandBy Mode — Image Only on Deep Black OLED) -->
+  <div class="bg-media-layer" id="sbBgMediaLayer" aria-hidden="true">
+    <img id="sbBgImageEl" alt="" />
+    <div class="bg-media-dimmer"></div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="bgUploadInput" accept="image/*,video/*" style="display: none;" />
+  <input type="file" id="sbBgUploadInput" accept="image/*" style="display: none;" />
 
   <!-- Discreet Top Bar (Auto-hides after 3.5 seconds of inactivity) -->
   <header class="standby-top-bar" id="topBar">
-    <div class="ist-lock-badge" title="Clock is permanently locked to Indian Standard Time (Asia/Kolkata, UTC+5:30)">
-      <span class="ist-pulse-dot"></span>
-      <span>IST (Asia/Kolkata • UTC+5:30)</span>
+    <div class="top-left-group">
+      <div class="ist-lock-badge" title="Clock is permanently locked to Indian Standard Time (Asia/Kolkata, UTC+5:30)">
+        <span class="ist-pulse-dot"></span>
+        <span>IST (Asia/Kolkata)</span>
+      </div>
+
+      <!-- Primary Clock Mode Switcher: Classic Mode <-> StandBy Mode -->
+      <button type="button" class="ctrl-btn is-highlighted" id="appModeToggleBtn" title="Switch between Classic Clock and Apple StandBy Mode (Shortcut: M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span id="appModeToggleLabel">StandBy Mode</span>
+      </button>
     </div>
 
     <div class="controls-group">
-      <button type="button" class="ctrl-btn" id="themeCycleBtn" title="Switch Theme (Shortcut: T)">
+      <!-- STANDBY MODE CONTROLS -->
+      <div class="sb-style-switcher standby-only-ctrl" role="tablist" aria-label="StandBy Clock Styles">
+        <button type="button" class="sb-style-btn is-active" data-sb-style="analog" title="Wide Analog Clock (Shortcut: 1)">Analog</button>
+        <button type="button" class="sb-style-btn" data-sb-style="calendar" title="Analog Clock + Calendar (Shortcut: 2)">Calendar</button>
+        <button type="button" class="sb-style-btn" data-sb-style="digital" title="Bold Digital Clock (Shortcut: 3)">Digital</button>
+        <button type="button" class="sb-style-btn" data-sb-style="float" title="Float Bubble Clock (Shortcut: 4)">Float</button>
+      </div>
+
+      <button type="button" class="ctrl-btn standby-only-ctrl" id="sbUploadImgBtn" title="Upload Custom Image Background for StandBy Mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span class="btn-label">Upload Image</span>
+      </button>
+
+      <button type="button" class="ctrl-btn standby-only-ctrl" id="sbClearImgBtn" title="Return to Deep Black OLED Background" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span class="btn-label">Clear BG</span>
+      </button>
+
+      <!-- CLASSIC MODE CONTROLS -->
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="themeCycleBtn" title="Switch Theme (Shortcut: T)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="5"></circle>
           <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
@@ -934,7 +1572,7 @@
         <span class="btn-label" id="themeBtnLabel">OLED Black</span>
       </button>
 
-      <button type="button" class="ctrl-btn" id="layoutToggleBtn" title="Toggle Split / Pure Reference Layout (Shortcut: L)">
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="layoutToggleBtn" title="Toggle Split / Pure Reference Layout (Shortcut: L)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="12" y1="3" x2="12" y2="21"></line>
@@ -942,14 +1580,31 @@
         <span class="btn-label" id="layoutBtnLabel">Bedside Split</span>
       </button>
 
-      <button type="button" class="ctrl-btn" id="weatherVisBtn" title="Hide or Show Weather Widget (Shortcut: W)">
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="uploadBgBtn" title="Upload Custom Background Video or Image (Shortcut: B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span class="btn-label" id="uploadBgBtnLabel">Upload BG</span>
+      </button>
+
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="clearBgBtn" title="Remove Custom Background Media" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span class="btn-label">Clear BG</span>
+      </button>
+
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="weatherVisBtn" title="Hide or Show Weather Widget (Shortcut: W)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
         </svg>
         <span class="btn-label" id="weatherVisBtnLabel">Hide Weather</span>
       </button>
 
-      <button type="button" class="ctrl-btn" id="openSettingsBtn" title="Change Weather Region & Display Options (Shortcut: S)">
+      <button type="button" class="ctrl-btn" id="openSettingsBtn" title="Weather Location & Clock Settings (Shortcut: S)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
           <circle cx="12" cy="10" r="3"></circle>
@@ -957,7 +1612,7 @@
         <span class="btn-label">Weather Location</span>
       </button>
 
-      <button type="button" class="ctrl-btn" id="fullscreenBtn" title="Toggle Full-Screen StandBy Mode (Shortcut: F)">
+      <button type="button" class="ctrl-btn" id="fullscreenBtn" title="Toggle Full-Screen Mode (Shortcut: F)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" id="fullscreenIcon">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
         </svg>
@@ -966,29 +1621,24 @@
     </div>
   </header>
 
-  <!-- Primary StandBy Display Stage -->
+  <!-- ========================================================================
+       MODE 1: CLASSIC REFERENCE CLOCK + WEATHER WIDGET STAGE
+       ======================================================================== -->
   <main class="standby-stage" id="standbyStage">
     <div class="standby-grid">
 
-      <!-- 1. MAIN DISPLAY: EXACT REFERENCE IMAGE CLOCK & DATE -->
       <section class="reference-clock-wrapper" aria-label="Indian Standard Time Clock and Date">
         <div class="clock-monolith">
-          <!-- Tall Condensed Hours & Minutes (18:26 style) -->
           <div class="ref-time-row">
             <span id="clockHours">18</span><span class="ref-time-colon">:</span><span id="clockMinutes">26</span>
             <span class="ref-time-seconds" id="clockSeconds">:00</span>
             <span class="ref-time-ampm" id="clockAmPm">PM</span>
           </div>
-
-          <!-- Pure White Brush Script Overlapping Weekday (Sunday style) -->
-          <div class="ref-weekday-script" id="clockWeekday">Friday</div>
-
-          <!-- Tall Condensed Full Date with Ordinal Space (16 TH MAY 2021 style) -->
-          <div class="ref-date-row" id="clockFullDate">04 TH DECEMBER 2026</div>
+          <div class="ref-weekday-script" id="clockWeekday">Tuesday</div>
+          <div class="ref-date-row" id="clockFullDate">15 TH DECEMBER 2026</div>
         </div>
       </section>
 
-      <!-- 2. LIVE WEATHER DISPLAY (INDEPENDENT WORLDWIDE REGION) -->
       <aside class="weather-panel" aria-label="Live Weather Information">
         <div class="weather-header">
           <button type="button" class="city-button" id="cityTriggerBtn" title="Click to change weather city">
@@ -1012,9 +1662,7 @@
             <div class="condition-label" id="weatherCondition">Clear Sky</div>
           </div>
 
-          <div class="weather-icon-stage" id="weatherIconContainer" aria-hidden="true">
-            <!-- Dynamically injected SVG Weather Icon -->
-          </div>
+          <div class="weather-icon-stage" id="weatherIconContainer" aria-hidden="true"></div>
         </div>
 
         <div class="weather-metrics-grid">
@@ -1053,6 +1701,138 @@
     </div>
   </main>
 
+  <!-- ========================================================================
+       MODE 2: APPLE STANDBY MODE STAGE (DEEP BLACK OLED + 4 REFERENCE CLOCKS)
+       ======================================================================== -->
+  <section class="apple-standby-stage" id="appleStandbyStage" aria-label="Apple StandBy Mode Display">
+
+    <!-- STYLE 1: WIDE ANALOG CLOCK (Exact mirror of Image 1, Alarm Removed) -->
+    <div class="sb-clock-view is-active" id="sbViewAnalog">
+      <div class="sb-analog-container">
+        <svg id="sbAnalogSvg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ticks generated dynamically via JS to match Apple's exact perimeter radial geometry -->
+          <g id="sbAnalogTicksGroup"></g>
+
+          <!-- Wide geometric white cardinal numerals 12, 3, 6, 9 -->
+          <g fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central">
+            <text x="500" y="114" font-size="60" transform="translate(500,114) scale(1.22, 0.96) translate(-500,-114)">12</text>
+            <text x="822" y="250" font-size="60" transform="translate(822,250) scale(1.22, 0.96) translate(-822,-250)">3</text>
+            <text x="500" y="388" font-size="60" transform="translate(500,388) scale(1.22, 0.96) translate(-500,-388)">6</text>
+            <text x="178" y="250" font-size="60" transform="translate(178,250) scale(1.22, 0.96) translate(-178,-250)">9</text>
+          </g>
+
+          <!-- Right-side Date Complication (WED 19 style — NO left-side alarm) -->
+          <text x="708" y="251" text-anchor="middle" dominant-baseline="central" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="25" font-weight="600" letter-spacing="0.5">
+            <tspan id="sbAnalogDayAbbr" fill="#e5484d">TUE</tspan><tspan id="sbAnalogDayNum" fill="#ffffff" dx="7">15</tspan>
+          </text>
+
+          <!-- Hour Hand (White thick capsule with thin stem) -->
+          <g id="sbAnalogHourHand" transform="rotate(0 500 250)">
+            <line x1="500" y1="250" x2="500" y2="215" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="500" y1="220" x2="500" y2="145" stroke="#ffffff" stroke-width="14.5" stroke-linecap="round" />
+          </g>
+
+          <!-- Minute Hand (Longer white thick capsule with thin stem) -->
+          <g id="sbAnalogMinuteHand" transform="rotate(0 500 250)">
+            <line x1="500" y1="250" x2="500" y2="212" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="500" y1="217" x2="500" y2="62" stroke="#ffffff" stroke-width="13.5" stroke-linecap="round" />
+          </g>
+
+          <!-- Orange Sweep Second Hand + Hub -->
+          <g id="sbAnalogSecondHand" transform="rotate(0 500 250)">
+            <line x1="500" y1="286" x2="500" y2="38" stroke="#ff9500" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="500" cy="250" r="8.5" fill="#000000" stroke="#ffffff" stroke-width="2.2" />
+            <circle cx="500" cy="250" r="6" fill="#000000" stroke="#ff9500" stroke-width="3" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- STYLE 2: CIRCULAR ANALOG CLOCK + MONTHLY CALENDAR (Exact mirror of Image 2) -->
+    <div class="sb-clock-view" id="sbViewCalendar">
+      <div class="sb-calendar-layout">
+        <!-- Left Circular Analog Clock -->
+        <div class="sb-round-clock-box">
+          <svg id="sbRoundClockSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+            <g id="sbRoundTicksGroup"></g>
+            <g id="sbRoundNumeralsGroup"></g>
+
+            <!-- Hour Hand -->
+            <g id="sbRoundHourHand" transform="rotate(0 200 200)">
+              <line x1="200" y1="200" x2="200" y2="178" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+              <line x1="200" y1="181" x2="200" y2="114" stroke="#ffffff" stroke-width="11" stroke-linecap="round" />
+            </g>
+
+            <!-- Minute Hand -->
+            <g id="sbRoundMinuteHand" transform="rotate(0 200 200)">
+              <line x1="200" y1="200" x2="200" y2="175" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+              <line x1="200" y1="178" x2="200" y2="54" stroke="#ffffff" stroke-width="10.5" stroke-linecap="round" />
+            </g>
+
+            <!-- Orange Second Hand + Hub -->
+            <g id="sbRoundSecondHand" transform="rotate(0 200 200)">
+              <line x1="200" y1="230" x2="200" y2="26" stroke="#ff9500" stroke-width="2.6" stroke-linecap="round" />
+              <circle cx="200" cy="200" r="8" fill="#000000" stroke="#ffffff" stroke-width="2.2" />
+              <circle cx="200" cy="200" r="5" fill="#000000" stroke="#ff9500" stroke-width="2.8" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Right Monthly Calendar -->
+        <div class="sb-calendar-box">
+          <div class="sb-cal-month" id="sbCalMonthTitle">DECEMBER</div>
+          <div class="sb-cal-weekdays">
+            <span class="sb-cal-weekday is-weekend">S</span>
+            <span class="sb-cal-weekday">M</span>
+            <span class="sb-cal-weekday">T</span>
+            <span class="sb-cal-weekday">W</span>
+            <span class="sb-cal-weekday">T</span>
+            <span class="sb-cal-weekday">F</span>
+            <span class="sb-cal-weekday is-weekend">S</span>
+          </div>
+          <div class="sb-cal-grid" id="sbCalDaysGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STYLE 3: TALL BOLD DIGITAL + TOP-RIGHT DATE & TEMP (Exact mirror of Image 3, Alarm Removed) -->
+    <div class="sb-clock-view" id="sbViewDigital">
+      <div class="sb-digital-layout">
+        <div class="sb-digital-time-wrap" id="sbDigitalGlyphsWrap" aria-label="Digital StandBy Time"></div>
+
+        <div class="sb-digital-side">
+          <div class="sb-digital-date-line">
+            <span class="sb-digital-day-abbr" id="sbDigitalDayAbbr">TUE</span><span class="sb-digital-day-num" id="sbDigitalDayNum">15</span>
+          </div>
+          <div class="sb-digital-temp-line" id="sbDigitalTemp">24°</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STYLE 4: FLOAT OVERLAPPING BUBBLE DIGITS (Exact mirror of Image 4) -->
+    <div class="sb-clock-view" id="sbViewFloat">
+      <div class="sb-float-stage">
+        <div class="sb-float-clock" aria-label="Float StandBy Time">
+          <span class="sb-float-digit sb-float-d1" id="sbFloatD1">2</span>
+          <span class="sb-float-digit sb-float-d2" id="sbFloatD2">0</span>
+          <span class="sb-float-colon" aria-hidden="true">
+            <span class="sb-float-dot"></span>
+            <span class="sb-float-dot"></span>
+          </span>
+          <span class="sb-float-digit sb-float-d3" id="sbFloatD3">1</span>
+          <span class="sb-float-digit sb-float-d4" id="sbFloatD4">2</span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Apple-Style Digit Color Switcher Dock (Appears for Digital & Float Styles Only) -->
+  <div class="sb-color-dock" id="sbColorDock" aria-label="Clock Digit Color Picker">
+    <span class="sb-color-label">Digit Color</span>
+    <div id="sbColorSwatchesContainer" style="display: inline-flex; align-items: center; gap: 0.48rem;"></div>
+  </div>
+
   <!-- Discreet Settings & Worldwide Weather City Selector Modal -->
   <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-card">
@@ -1087,52 +1867,64 @@
 
       <div class="settings-divider"></div>
 
-      <!-- Display Theme Selector -->
-      <span class="modal-section-label">StandBy Display Theme</span>
-      <div class="theme-selector-grid" id="themeSelectorGrid">
-        <button type="button" class="theme-option-btn is-active" data-theme-choice="oled-black">
-          <span class="theme-swatch" style="background: #000000;"></span>
-          <span>OLED Pure Black</span>
-        </button>
-        <button type="button" class="theme-option-btn" data-theme-choice="reference-purple">
-          <span class="theme-swatch" style="background: #9a28b1;"></span>
-          <span>Reference Purple</span>
-        </button>
-        <button type="button" class="theme-option-btn" data-theme-choice="night-red">
-          <span class="theme-swatch" style="background: #3b0404; border-color: #ff3b30;"></span>
-          <span>StandBy Night Red</span>
-        </button>
-        <button type="button" class="theme-option-btn" data-theme-choice="charcoal">
-          <span class="theme-swatch" style="background: #171922;"></span>
-          <span>Deep Charcoal</span>
-        </button>
-      </div>
+      <!-- Custom Video/Image Background Upload (Classic Mode) -->
+      <div class="classic-only-ctrl">
+        <span class="modal-section-label">Custom Video or Image Background</span>
+        <div style="display: flex; gap: 0.55rem; margin-bottom: 1.15rem;">
+          <button type="button" class="theme-option-btn" id="modalUploadBgBtn" style="flex: 1; justify-content: center;">
+            <span>Upload Video / Image</span>
+          </button>
+          <button type="button" class="theme-option-btn" id="modalClearBgBtn" style="justify-content: center; display: none;">
+            <span>Reset to Theme</span>
+          </button>
+        </div>
 
-      <div class="settings-divider"></div>
+        <!-- Display Theme Selector -->
+        <span class="modal-section-label">Classic Display Theme</span>
+        <div class="theme-selector-grid" id="themeSelectorGrid">
+          <button type="button" class="theme-option-btn is-active" data-theme-choice="oled-black">
+            <span class="theme-swatch" style="background: #000000;"></span>
+            <span>OLED Pure Black</span>
+          </button>
+          <button type="button" class="theme-option-btn" data-theme-choice="reference-purple">
+            <span class="theme-swatch" style="background: #9a28b1;"></span>
+            <span>Reference Purple</span>
+          </button>
+          <button type="button" class="theme-option-btn" data-theme-choice="night-red">
+            <span class="theme-swatch" style="background: #3b0404; border-color: #ff3b30;"></span>
+            <span>StandBy Night Red</span>
+          </button>
+          <button type="button" class="theme-option-btn" data-theme-choice="charcoal">
+            <span class="theme-swatch" style="background: #171922;"></span>
+            <span>Deep Charcoal</span>
+          </button>
+        </div>
+        <div class="settings-divider"></div>
+      </div>
 
       <!-- Optional Clock Customizations -->
       <span class="modal-section-label">Clock & Widget Display Options</span>
-      <div class="toggle-row">
+      <div class="toggle-row classic-only-ctrl">
         <span>Show Weather Widget</span>
         <button type="button" class="toggle-switch is-on" id="toggleWeatherVisModalBtn" aria-pressed="true">
           <span class="toggle-knob"></span>
         </button>
       </div>
-      <div class="toggle-row">
+      <div class="toggle-row classic-only-ctrl">
         <span>Show Live Seconds Indicator (:SS)</span>
         <button type="button" class="toggle-switch" id="toggleSecondsBtn" aria-pressed="false">
           <span class="toggle-knob"></span>
         </button>
       </div>
       <div class="toggle-row">
-        <span>24-Hour Format (Matches 18:26 Reference)</span>
+        <span>24-Hour Format (Applies to Digital Clocks)</span>
         <button type="button" class="toggle-switch is-on" id="toggle24hBtn" aria-pressed="true">
           <span class="toggle-knob"></span>
         </button>
       </div>
 
       <div class="ist-guarantee-note">
-        <strong>Timezone Guarantee:</strong> The clock and date permanently follow <strong>Indian Standard Time (Asia/Kolkata, UTC+5:30)</strong> via <code>Intl.DateTimeFormat</code> regardless of your device location or selected weather city.
+        <strong>Timezone Guarantee:</strong> All clocks and calendars permanently follow <strong>Indian Standard Time (Asia/Kolkata, UTC+5:30)</strong> via <code>Intl.DateTimeFormat</code> regardless of your device location or selected weather city.
       </div>
     </div>
   </div>
@@ -1142,10 +1934,133 @@
       'use strict';
 
       /* ========================================================================
-         1. PERMANENT IST (Asia/Kolkata) CLOCK & DATE ENGINE
+         1. STORAGE & STATE
          ======================================================================== */
       const IST_TIMEZONE = 'Asia/Kolkata';
 
+      const STORAGE_KEYS = {
+        REGION: 'standby_weather_region_v1',
+        CACHE: 'standby_weather_cache_v1',
+        THEME: 'standby_display_theme_v1',
+        LAYOUT: 'standby_display_layout_v1',
+        SECONDS: 'standby_show_seconds_v1',
+        FORMAT24: 'standby_use_24h_v1',
+        SHOW_WEATHER: 'standby_show_weather_v1',
+        APP_MODE: 'standby_app_mode_v1',
+        SB_STYLE: 'standby_apple_style_v1',
+        SB_DIGITAL_COLOR: 'standby_digital_color_v1',
+        SB_FLOAT_COLOR: 'standby_float_color_v1',
+        SB_CUSTOM_IMG: 'standby_apple_bg_img_v1'
+      };
+
+      function safeGetStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw !== null ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         2. BUILD SVG DIALS FOR APPLE STANDBY ANALOG & CALENDAR CLOCKS
+         ======================================================================== */
+      // Style 1: Wide Perimeter Radial Ticks (Exact mirror of Image 1)
+      function buildWideAnalogTicks() {
+        const group = document.getElementById('sbAnalogTicksGroup');
+        if (!group) return;
+        const cx = 500, cy = 250;
+        const halfW = 466, halfH = 224;
+        let svgHtml = '';
+
+        for (let i = 0; i < 60; i++) {
+          const deg = i * 6 - 90;
+          const rad = (deg * Math.PI) / 180;
+          const cos = Math.cos(rad);
+          const sin = Math.sin(rad);
+
+          // Ray-cast from center (500, 250) to outer rectangle boundary
+          const tx = Math.abs(cos) > 1e-6 ? halfW / Math.abs(cos) : 1e9;
+          const ty = Math.abs(sin) > 1e-6 ? halfH / Math.abs(sin) : 1e9;
+          const distEdge = Math.min(tx, ty);
+
+          const isHour = i % 5 === 0;
+          const isCardinal = i % 15 === 0;
+
+          let len, stroke, strokeW;
+          if (isCardinal) {
+            // 12, 3, 6, 9 medium outer tick
+            len = (i === 0 || i === 30) ? 26 : 58;
+            stroke = '#a4a4a8';
+            strokeW = 4.2;
+          } else if (isHour) {
+            // 1, 2, 4, 5, 7, 8, 10, 11 long angled sleek baton
+            const isDiagonal = (i === 10 || i === 20 || i === 40 || i === 50);
+            len = isDiagonal ? 168 : 112;
+            stroke = '#a8a8ad';
+            strokeW = 4.2;
+          } else {
+            // 48 subtle minute ticks along perimeter
+            len = 28;
+            stroke = '#48484c';
+            strokeW = 2.3;
+          }
+
+          const x1 = (cx + cos * distEdge).toFixed(1);
+          const y1 = (cy + sin * distEdge).toFixed(1);
+          const x2 = (cx + cos * (distEdge - len)).toFixed(1);
+          const y2 = (cy + sin * (distEdge - len)).toFixed(1);
+
+          svgHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${strokeW}" stroke-linecap="round" />`;
+        }
+        group.innerHTML = svgHtml;
+      }
+
+      // Style 2: Circular Analog Clock Ticks & 1–12 Numerals (Exact mirror of Image 2)
+      function buildRoundClockFace() {
+        const ticksGroup = document.getElementById('sbRoundTicksGroup');
+        const numsGroup = document.getElementById('sbRoundNumeralsGroup');
+        if (!ticksGroup || !numsGroup) return;
+
+        const cx = 200, cy = 200;
+        let ticksHtml = '';
+        for (let i = 0; i < 60; i++) {
+          const deg = i * 6 - 90;
+          const rad = (deg * Math.PI) / 180;
+          const isHour = i % 5 === 0;
+          const rOuter = 188;
+          const rInner = isHour ? 173 : 176;
+          const x1 = (cx + Math.cos(rad) * rOuter).toFixed(1);
+          const y1 = (cy + Math.sin(rad) * rOuter).toFixed(1);
+          const x2 = (cx + Math.cos(rad) * rInner).toFixed(1);
+          const y2 = (cy + Math.sin(rad) * rInner).toFixed(1);
+          const color = isHour ? '#ffffff' : '#525256';
+          const width = isHour ? 3.8 : 2.8;
+          ticksHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" />`;
+        }
+        ticksGroup.innerHTML = ticksHtml;
+
+        let numsHtml = '';
+        const rNum = 144;
+        for (let h = 1; h <= 12; h++) {
+          const deg = h * 30 - 90;
+          const rad = (deg * Math.PI) / 180;
+          const x = (cx + Math.cos(rad) * rNum).toFixed(1);
+          const y = (cy + Math.sin(rad) * rNum).toFixed(1);
+          numsHtml += `<text x="${x}" y="${y}" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="38" font-weight="600" text-anchor="middle" dominant-baseline="central">${h}</text>`;
+        }
+        numsGroup.innerHTML = numsHtml;
+      }
+
+      /* ========================================================================
+         3. PERMANENT IST (Asia/Kolkata) CLOCK & CALENDAR ENGINE
+         ======================================================================== */
       const clockHoursEl = document.getElementById('clockHours');
       const clockMinutesEl = document.getElementById('clockMinutes');
       const clockSecondsEl = document.getElementById('clockSeconds');
@@ -1153,14 +2068,70 @@
       const clockWeekdayEl = document.getElementById('clockWeekday');
       const clockFullDateEl = document.getElementById('clockFullDate');
 
-      let use24HourFormat = true;
-      let showSeconds = false;
+      // StandBy Elements
+      const sbAnalogHourHand = document.getElementById('sbAnalogHourHand');
+      const sbAnalogMinuteHand = document.getElementById('sbAnalogMinuteHand');
+      const sbAnalogSecondHand = document.getElementById('sbAnalogSecondHand');
+      const sbAnalogDayAbbr = document.getElementById('sbAnalogDayAbbr');
+      const sbAnalogDayNum = document.getElementById('sbAnalogDayNum');
 
-      // Formatter locked strictly to Asia/Kolkata
+      const sbRoundHourHand = document.getElementById('sbRoundHourHand');
+      const sbRoundMinuteHand = document.getElementById('sbRoundMinuteHand');
+      const sbRoundSecondHand = document.getElementById('sbRoundSecondHand');
+      const sbCalMonthTitle = document.getElementById('sbCalMonthTitle');
+      const sbCalDaysGrid = document.getElementById('sbCalDaysGrid');
+
+      const sbDigitalGlyphsWrap = document.getElementById('sbDigitalGlyphsWrap');
+      const sbDigitalDayAbbr = document.getElementById('sbDigitalDayAbbr');
+      let lastRenderedDigitalTime = '';
+
+      // Exact Apple iOS StandBy Digital Numeral Vector Glyphs (0-9 and circular colon)
+      const APPLE_DIGITAL_GLYPHS = {
+        '0': { w: 110, d: 'M 55 8 C 86 8, 102 28, 102 64 L 102 146 C 102 182, 86 202, 55 202 C 24 202, 8 182, 8 146 L 8 64 C 8 28, 24 8, 55 8 Z M 55 34 C 40 34, 34 46, 34 66 L 34 144 C 34 164, 40 176, 55 176 C 70 176, 76 164, 76 144 L 76 66 C 76 46, 70 34, 55 34 Z', evenodd: true },
+        '1': { w: 74, d: 'M 41 12 Q 43 8, 48 8 L 58 8 Q 64 8, 64 14 L 64 194 Q 64 200, 58 200 L 43 200 Q 37 200, 37 194 L 37 44 L 18 59 Q 13 62, 10 57 L 6 47 Q 4 42, 9 38 L 38 14 Z' },
+        '2': { w: 110, d: 'M 14 74 Q 8 74, 8 68 L 8 62 C 8 27, 25 8, 55 8 C 85 8, 102 27, 102 58 C 102 80, 94 98, 78 124 L 44 173 L 96 173 Q 102 173, 102 179 L 102 194 Q 102 200, 96 200 L 15 200 Q 9 200, 9 194 L 9 180 Q 9 175, 13 169 L 58 106 C 71 87, 76 74, 76 59 C 76 43, 68 34, 55 34 C 42 34, 34 44, 34 62 L 34 68 Q 34 74, 28 74 Z' },
+        '3': { w: 110, d: 'M 15 69 Q 9 69, 9 63 L 9 57 C 9 25, 26 8, 55 8 C 84 8, 100 25, 100 54 C 100 76, 91 91, 75 99 C 94 106, 103 123, 103 148 C 103 182, 85 202, 54 202 C 24 202, 8 184, 8 151 L 8 145 Q 8 139, 14 139 L 28 139 Q 34 139, 34 145 L 34 150 C 34 167, 41 176, 54 176 C 69 176, 77 166, 77 146 C 77 124, 68 114, 50 114 L 41 114 Q 35 114, 35 108 L 35 96 Q 35 90, 41 90 L 49 90 C 66 90, 74 79, 74 58 C 74 42, 67 34, 55 34 C 42 34, 35 43, 35 58 L 35 63 Q 35 69, 29 69 Z' },
+        '4': { w: 112, d: 'M 62 14 Q 64 8, 70 8 L 82 8 Q 88 8, 88 14 L 88 138 L 99 138 Q 105 138, 105 144 L 105 158 Q 105 164, 99 164 L 88 164 L 88 194 Q 88 200, 82 200 L 68 200 Q 62 200, 62 194 L 62 164 L 13 164 Q 7 164, 7 158 L 7 143 Q 7 138, 9 132 L 62 14 Z M 62 56 L 32 138 L 62 138 Z', evenodd: true },
+        '5': { w: 110, d: 'M 20 8 L 93 8 Q 99 8, 99 14 L 99 29 Q 99 35, 93 35 L 39 35 L 36 85 C 43 79, 51 76, 61 76 C 87 76, 103 97, 103 137 C 103 180, 85 202, 55 202 C 25 202, 8 183, 8 151 L 8 146 Q 8 140, 14 140 L 28 140 Q 34 140, 34 146 L 34 150 C 34 167, 42 176, 55 176 C 69 176, 77 163, 77 138 C 77 113, 69 101, 54 101 C 44 101, 38 106, 35 113 Q 33 118, 27 118 L 16 118 Q 10 118, 11 111 L 14 14 Q 14 8, 20 8 Z' },
+        '6': { w: 110, d: 'M 56 8 C 84 8, 101 25, 101 56 L 101 61 Q 101 67, 95 67 L 81 67 Q 75 67, 75 61 L 75 57 C 75 41, 68 34, 56 34 C 41 34, 34 46, 34 74 L 34 94 C 41 85, 50 80, 62 80 C 88 80, 103 100, 103 139 C 103 180, 86 202, 56 202 C 24 202, 8 180, 8 139 L 8 72 C 8 29, 25 8, 56 8 Z M 56 105 C 42 105, 34 117, 34 140 C 34 164, 42 176, 56 176 C 70 176, 77 164, 77 140 C 77 117, 70 105, 56 105 Z', evenodd: true },
+        '7': { w: 108, d: 'M 13 8 L 95 8 Q 101 8, 101 14 L 101 30 Q 101 35, 99 42 L 52 194 Q 50 200, 44 200 L 28 200 Q 22 200, 24 193 L 71 35 L 13 35 Q 7 35, 7 29 L 7 14 Q 7 8, 13 8 Z' },
+        '8': { w: 110, d: 'M 55 8 C 84 8, 100 26, 100 56 C 100 78, 92 92, 79 100 C 94 108, 103 124, 103 149 C 103 182, 86 202, 55 202 C 24 202, 7 182, 7 149 C 7 124, 16 108, 31 100 C 18 92, 10 78, 10 56 C 10 26, 26 8, 55 8 Z M 55 34 C 42 34, 36 43, 36 58 C 36 75, 42 87, 55 87 C 68 87, 74 75, 74 58 C 74 43, 68 34, 55 34 Z M 55 113 C 40 113, 33 125, 33 146 C 33 166, 40 176, 55 176 C 70 176, 77 166, 77 146 C 77 125, 70 113, 55 113 Z', evenodd: true },
+        '9': { w: 110, d: 'M 54 202 C 26 202, 9 185, 9 154 L 9 149 Q 9 143, 15 143 L 29 143 Q 35 143, 35 149 L 35 153 C 35 169, 42 176, 54 176 C 69 176, 76 164, 76 136 L 76 116 C 69 125, 60 130, 48 130 C 22 130, 7 110, 7 71 C 7 30, 24 8, 54 8 C 86 8, 102 30, 102 71 L 102 138 C 102 181, 85 202, 54 202 Z M 54 105 C 68 105, 76 93, 76 70 C 76 46, 68 34, 54 34 C 40 34, 33 46, 33 70 C 33 93, 40 105, 54 105 Z', evenodd: true }
+      };
+
+      function renderAppleDigitalTime(timeStr) {
+        if (timeStr === lastRenderedDigitalTime) return;
+        lastRenderedDigitalTime = timeStr;
+        let html = '';
+        for (let i = 0; i < timeStr.length; i++) {
+          const ch = timeStr[i];
+          if (ch === ':') {
+            html += `<svg class="sb-digital-glyph-svg" viewBox="0 0 46 210" aria-hidden="true"><circle cx="23" cy="68" r="19"/><circle cx="23" cy="144" r="19"/></svg>`;
+          } else if (APPLE_DIGITAL_GLYPHS[ch]) {
+            const g = APPLE_DIGITAL_GLYPHS[ch];
+            const rule = g.evenodd ? ' fill-rule="evenodd"' : '';
+            html += `<svg class="sb-digital-glyph-svg" viewBox="0 0 ${g.w} 210" aria-hidden="true"><path${rule} d="${g.d}"/></svg>`;
+          }
+        }
+        sbDigitalGlyphsWrap.innerHTML = html;
+        sbDigitalGlyphsWrap.setAttribute('aria-label', 'Digital StandBy Time ' + timeStr);
+      }
+      const sbDigitalDayNum = document.getElementById('sbDigitalDayNum');
+      const sbDigitalTemp = document.getElementById('sbDigitalTemp');
+
+      const sbFloatD1 = document.getElementById('sbFloatD1');
+      const sbFloatD2 = document.getElementById('sbFloatD2');
+      const sbFloatD3 = document.getElementById('sbFloatD3');
+      const sbFloatD4 = document.getElementById('sbFloatD4');
+
+      let use24HourFormat = safeGetStorage(STORAGE_KEYS.FORMAT24, true);
+      let showSeconds = safeGetStorage(STORAGE_KEYS.SECONDS, false);
+      let lastRenderedCalKey = '';
+
       function getISTParts(now) {
         const formatter = new Intl.DateTimeFormat('en-GB', {
           timeZone: IST_TIMEZONE,
-          hour12: !use24HourFormat,
+          hour12: false,
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
@@ -1169,16 +2140,20 @@
           month: 'long',
           year: 'numeric'
         });
-
         const parts = formatter.formatToParts(now);
         const map = {};
         for (let i = 0; i < parts.length; i++) {
           map[parts[i].type] = parts[i].value;
         }
+        // Also get numeric month (1-12) for calendar grid
+        const numMonthFmt = new Intl.DateTimeFormat('en-GB', {
+          timeZone: IST_TIMEZONE,
+          month: 'numeric'
+        });
+        map.monthNumeric = parseInt(numMonthFmt.format(now), 10);
         return map;
       }
 
-      // Compute ordinal suffix separated by a space ("16 TH MAY 2021" exact reference style)
       function getOrdinalSuffix(dayNum) {
         const n = parseInt(dayNum, 10);
         if (n >= 11 && n <= 13) return 'TH';
@@ -1190,41 +2165,296 @@
         }
       }
 
-      function updateISTClock() {
+      function renderMonthlyCalendar(year, monthIndex0, todayDay) {
+        const calKey = `${year}-${monthIndex0}-${todayDay}`;
+        if (calKey === lastRenderedCalKey) return;
+        lastRenderedCalKey = calKey;
+
+        const firstWeekday = new Date(Date.UTC(year, monthIndex0, 1)).getUTCDay(); // 0=Sun..6=Sat
+        const daysInMonth = new Date(Date.UTC(year, monthIndex0 + 1, 0)).getUTCDate();
+
+        let html = '';
+        for (let i = 0; i < firstWeekday; i++) {
+          html += `<span></span>`;
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dow = (firstWeekday + d - 1) % 7;
+          const isWeekend = dow === 0 || dow === 6;
+          const isToday = d === todayDay;
+          const cls = `sb-cal-day${isWeekend ? ' is-weekend' : ''}${isToday ? ' is-today' : ''}`;
+          html += `<span class="${cls}">${d}</span>`;
+        }
+        sbCalDaysGrid.innerHTML = html;
+      }
+
+      function updateAllISTClocks() {
         const now = new Date();
         const ist = getISTParts(now);
 
-        let rawHour = ist.hour || '00';
-        if (use24HourFormat && rawHour === '24') {
-          rawHour = '00';
-        }
-        const hoursStr = String(rawHour).padStart(2, '0');
-        const minutesStr = String(ist.minute || '00').padStart(2, '0');
-        const secondsStr = String(ist.second || '00').padStart(2, '0');
+        let hour24 = parseInt(ist.hour || '0', 10);
+        if (hour24 === 24) hour24 = 0;
+        const minute = parseInt(ist.minute || '0', 10);
+        const second = parseInt(ist.second || '0', 10);
+        const ms = now.getMilliseconds();
 
-        clockHoursEl.textContent = hoursStr;
-        clockMinutesEl.textContent = minutesStr;
-        clockSecondsEl.textContent = ':' + secondsStr;
-
-        if (!use24HourFormat && ist.dayPeriod) {
-          clockAmPmEl.textContent = ist.dayPeriod.toUpperCase();
+        let displayHour = hour24;
+        let ampm = hour24 >= 12 ? 'PM' : 'AM';
+        if (!use24HourFormat) {
+          displayHour = hour24 % 12;
+          if (displayHour === 0) displayHour = 12;
         }
 
-        // Weekday in brush script (e.g. "Sunday", "Friday")
-        const weekdayStr = ist.weekday || 'Sunday';
-        clockWeekdayEl.textContent = weekdayStr;
+        const hoursPadded = String(displayHour).padStart(2, '0');
+        const minutesPadded = String(minute).padStart(2, '0');
+        const secondsPadded = String(second).padStart(2, '0');
 
-        // Date in tall condensed uppercase with space before ordinal: "16 TH MAY 2021"
+        // 1. Classic Reference Clock
+        clockHoursEl.textContent = hoursPadded;
+        clockMinutesEl.textContent = minutesPadded;
+        clockSecondsEl.textContent = ':' + secondsPadded;
+        clockAmPmEl.textContent = ampm;
+
+        const weekdayStr = ist.weekday || 'Tuesday';
+        const weekdayAbbr = weekdayStr.slice(0, 3).toUpperCase();
         const dayInt = parseInt(ist.day || '1', 10);
-        const ordinal = getOrdinalSuffix(dayInt);
-        const monthUpper = (ist.month || 'MAY').toUpperCase();
-        const yearStr = ist.year || '2026';
+        const monthUpper = (ist.month || 'DECEMBER').toUpperCase();
+        const yearInt = parseInt(ist.year || '2026', 10);
 
-        clockFullDateEl.textContent = `${dayInt} ${ordinal} ${monthUpper} ${yearStr}`;
+        clockWeekdayEl.textContent = weekdayStr;
+        clockFullDateEl.textContent = `${dayInt} ${getOrdinalSuffix(dayInt)} ${monthUpper} ${yearInt}`;
+
+        // 2. StandBy Style 1 & 2 Analog Hands (Smooth IST Sweep)
+        const secFloat = second + ms / 1000;
+        const minFloat = minute + secFloat / 60;
+        const hrFloat = (hour24 % 12) + minFloat / 60;
+
+        const secDeg = secFloat * 6;
+        const minDeg = minFloat * 6;
+        const hrDeg = hrFloat * 30;
+
+        sbAnalogHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 500 250)`);
+        sbAnalogMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 500 250)`);
+        sbAnalogSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 500 250)`);
+        sbAnalogDayAbbr.textContent = weekdayAbbr;
+        sbAnalogDayNum.textContent = String(dayInt);
+
+        sbRoundHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 200 200)`);
+        sbRoundMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 200 200)`);
+        sbRoundSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 200 200)`);
+
+        sbCalMonthTitle.textContent = monthUpper;
+        renderMonthlyCalendar(yearInt, (ist.monthNumeric || 12) - 1, dayInt);
+
+        // 3. StandBy Style 3 Digital (Exact Apple StandBy Digital vector numerals)
+        const digitalTimeStr = (use24HourFormat ? hoursPadded : String(displayHour)) + ':' + minutesPadded;
+        renderAppleDigitalTime(digitalTimeStr);
+        sbDigitalDayAbbr.textContent = weekdayAbbr;
+        sbDigitalDayNum.textContent = String(dayInt);
+
+        // 4. StandBy Style 4 Float Bubble Digits (Always 2-digit HH:MM for symmetrical 4-digit overlap)
+        sbFloatD1.textContent = hoursPadded[0];
+        sbFloatD2.textContent = hoursPadded[1];
+        sbFloatD3.textContent = minutesPadded[0];
+        sbFloatD4.textContent = minutesPadded[1];
+      }
+
+      // Smooth 60fps sweep loop when in StandBy Analog/Calendar, lightweight interval otherwise
+      function startClockLoop() {
+        function frame() {
+          if (currentAppMode === 'standby' && (currentStandbyStyle === 'analog' || currentStandbyStyle === 'calendar')) {
+            updateAllISTClocks();
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+        setInterval(updateAllISTClocks, 1000);
       }
 
       /* ========================================================================
-         2. APPLE-INSPIRED VECTOR WEATHER ICONS & WMO CONDITION MAPPING
+         4. APPLE STANDBY MODE SWITCHING, 4 STYLES & DIGIT COLOR SWITCHER
+         ======================================================================== */
+      const DIGITAL_APPLE_COLORS = [
+        { id: 'mint', label: 'Apple Mint', color: '#6ec97a' },
+        { id: 'periwinkle', label: 'Apple Blue', color: '#7faaf7' },
+        { id: 'coral', label: 'Coral Red', color: '#ff5e57' },
+        { id: 'sky', label: 'Sky Blue', color: '#5ac8fa' },
+        { id: 'amber', label: 'Warm Amber', color: '#ff9f0a' },
+        { id: 'lavender', label: 'Lavender', color: '#bf5af2' },
+        { id: 'lemon', label: 'Lemon Yellow', color: '#ffd60a' },
+        { id: 'rose', label: 'Rose Pink', color: '#ff6482' },
+        { id: 'white', label: 'Pure White', color: '#ffffff' }
+      ];
+
+      const FLOAT_APPLE_PALETTES = [
+        { id: 'coral', label: 'Coral Red', primary: '#ff5644', secondary: '#ff857a' },
+        { id: 'ocean', label: 'Ocean Blue', primary: '#2d8cff', secondary: '#6ec4ff' },
+        { id: 'mint', label: 'Mint Green', primary: '#34c759', secondary: '#7ee69b' },
+        { id: 'sunset', label: 'Sunset Amber', primary: '#ff9500', secondary: '#ffc459' },
+        { id: 'violet', label: 'Violet', primary: '#af52de', secondary: '#d88cff' },
+        { id: 'rose', label: 'Hot Pink', primary: '#ff2d55', secondary: '#ff7597' },
+        { id: 'teal', label: 'Cyber Teal', primary: '#00c7be', secondary: '#6de8e2' },
+        { id: 'ice', label: 'Ice White', primary: '#d1d5db', secondary: '#ffffff' }
+      ];
+
+      let currentAppMode = safeGetStorage(STORAGE_KEYS.APP_MODE, 'classic');
+      let currentStandbyStyle = safeGetStorage(STORAGE_KEYS.SB_STYLE, 'analog');
+      let currentDigitalColorId = safeGetStorage(STORAGE_KEYS.SB_DIGITAL_COLOR, 'mint');
+      let currentFloatColorId = safeGetStorage(STORAGE_KEYS.SB_FLOAT_COLOR, 'coral');
+
+      const appModeToggleBtn = document.getElementById('appModeToggleBtn');
+      const appModeToggleLabel = document.getElementById('appModeToggleLabel');
+      const sbStyleBtns = document.querySelectorAll('[data-sb-style]');
+      const sbColorSwatchesContainer = document.getElementById('sbColorSwatchesContainer');
+
+      const sbViews = {
+        analog: document.getElementById('sbViewAnalog'),
+        calendar: document.getElementById('sbViewCalendar'),
+        digital: document.getElementById('sbViewDigital'),
+        float: document.getElementById('sbViewFloat')
+      };
+
+      function applyDigitalColor(colorId) {
+        currentDigitalColorId = colorId;
+        safeSetStorage(STORAGE_KEYS.SB_DIGITAL_COLOR, colorId);
+        const found = DIGITAL_APPLE_COLORS.find((c) => c.id === colorId) || DIGITAL_APPLE_COLORS[0];
+        document.documentElement.style.setProperty('--sb-digital-color', found.color);
+        document.body.style.setProperty('--sb-digital-color', found.color);
+        renderDigitColorSwatches();
+      }
+
+      function applyFloatColor(colorId) {
+        currentFloatColorId = colorId;
+        safeSetStorage(STORAGE_KEYS.SB_FLOAT_COLOR, colorId);
+        const found = FLOAT_APPLE_PALETTES.find((c) => c.id === colorId) || FLOAT_APPLE_PALETTES[0];
+        document.documentElement.style.setProperty('--sb-float-primary', found.primary);
+        document.documentElement.style.setProperty('--sb-float-secondary', found.secondary);
+        document.body.style.setProperty('--sb-float-primary', found.primary);
+        document.body.style.setProperty('--sb-float-secondary', found.secondary);
+        renderDigitColorSwatches();
+      }
+
+      function renderDigitColorSwatches() {
+        sbColorSwatchesContainer.innerHTML = '';
+        if (currentStandbyStyle === 'digital') {
+          DIGITAL_APPLE_COLORS.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sb-color-dot' + (item.id === currentDigitalColorId ? ' is-active' : '');
+            btn.style.backgroundColor = item.color;
+            btn.title = item.label;
+            btn.setAttribute('aria-label', 'Switch digits to ' + item.label);
+            btn.addEventListener('click', () => applyDigitalColor(item.id));
+            sbColorSwatchesContainer.appendChild(btn);
+          });
+        } else if (currentStandbyStyle === 'float') {
+          FLOAT_APPLE_PALETTES.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sb-color-dot' + (item.id === currentFloatColorId ? ' is-active' : '');
+            btn.style.background = `linear-gradient(135deg, ${item.primary} 0%, ${item.secondary} 100%)`;
+            btn.title = item.label;
+            btn.setAttribute('aria-label', 'Switch digits to ' + item.label);
+            btn.addEventListener('click', () => applyFloatColor(item.id));
+            sbColorSwatchesContainer.appendChild(btn);
+          });
+        }
+      }
+
+      function applyStandbyStyle(styleId) {
+        if (!sbViews[styleId]) styleId = 'analog';
+        currentStandbyStyle = styleId;
+        safeSetStorage(STORAGE_KEYS.SB_STYLE, styleId);
+
+        Object.keys(sbViews).forEach((key) => {
+          sbViews[key].classList.toggle('is-active', key === styleId);
+        });
+
+        sbStyleBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-sb-style') === styleId);
+        });
+
+        const showColors = styleId === 'digital' || styleId === 'float';
+        document.body.classList.toggle('show-digit-colors', showColors);
+        renderDigitColorSwatches();
+        updateAllISTClocks();
+      }
+
+      function applyAppMode(mode) {
+        currentAppMode = mode === 'standby' ? 'standby' : 'classic';
+        document.body.setAttribute('data-app-mode', currentAppMode);
+        safeSetStorage(STORAGE_KEYS.APP_MODE, currentAppMode);
+        appModeToggleLabel.textContent = currentAppMode === 'standby' ? 'Classic Mode' : 'StandBy Mode';
+        applyStandbyStyle(currentStandbyStyle);
+      }
+
+      appModeToggleBtn.addEventListener('click', () => {
+        applyAppMode(currentAppMode === 'standby' ? 'classic' : 'standby');
+      });
+
+      sbStyleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyStandbyStyle(btn.getAttribute('data-sb-style'));
+        });
+      });
+
+      // StandBy Custom Image Background Upload (Image Only on Deep Black OLED)
+      const sbBgUploadInput = document.getElementById('sbBgUploadInput');
+      const sbBgImageEl = document.getElementById('sbBgImageEl');
+      const sbUploadImgBtn = document.getElementById('sbUploadImgBtn');
+      const sbClearImgBtn = document.getElementById('sbClearImgBtn');
+      let sbBgObjectUrl = null;
+
+      function applyStandbyBgImage(url) {
+        if (sbBgObjectUrl && sbBgObjectUrl !== url) {
+          try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
+        }
+        sbBgImageEl.src = url;
+        sbBgImageEl.classList.add('is-active');
+        document.body.classList.add('has-standby-bg');
+        sbClearImgBtn.style.display = 'inline-flex';
+      }
+
+      function clearStandbyBgImage() {
+        if (sbBgObjectUrl) {
+          try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
+          sbBgObjectUrl = null;
+        }
+        sbBgImageEl.classList.remove('is-active');
+        sbBgImageEl.removeAttribute('src');
+        document.body.classList.remove('has-standby-bg');
+        sbClearImgBtn.style.display = 'none';
+        sbBgUploadInput.value = '';
+        try { localStorage.removeItem(STORAGE_KEYS.SB_CUSTOM_IMG); } catch (e) {}
+      }
+
+      sbUploadImgBtn.addEventListener('click', () => sbBgUploadInput.click());
+      sbClearImgBtn.addEventListener('click', clearStandbyBgImage);
+
+      sbBgUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !file.type.startsWith('image')) return;
+        const objUrl = URL.createObjectURL(file);
+        sbBgObjectUrl = objUrl;
+        applyStandbyBgImage(objUrl);
+
+        if (file.size < 3500000) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              localStorage.setItem(STORAGE_KEYS.SB_CUSTOM_IMG, reader.result);
+            } catch (err) {}
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      try {
+        const savedSbImg = localStorage.getItem(STORAGE_KEYS.SB_CUSTOM_IMG);
+        if (savedSbImg) applyStandbyBgImage(savedSbImg);
+      } catch (e) {}
+
+      /* ========================================================================
+         5. APPLE-INSPIRED VECTOR WEATHER ICONS & WORLDWIDE WEATHER ENGINE
          ======================================================================== */
       function getWeatherDetails(wmoCode, isDay) {
         const day = isDay !== 0;
@@ -1240,45 +2470,16 @@
           thunder: `<svg viewBox="0 0 64 64" fill="none"><path d="M18 39h25a10 10 0 0 0 1.2-19.9A13 13 0 0 0 18.4 16 9 9 0 0 0 18 39z" fill="#CBD5E1"/><polygon points="33,36 24,48 31,48 29,59 41,45 34,45" fill="#FACC15"/></svg>`
         };
 
-        if (wmoCode === 0) {
-          return { label: day ? 'Sunny' : 'Clear Sky', svg: day ? icons.clearDay : icons.clearNight };
-        }
-        if (wmoCode === 1 || wmoCode === 2) {
-          return { label: 'Partly Cloudy', svg: day ? icons.partlyCloudyDay : icons.partlyCloudyNight };
-        }
-        if (wmoCode === 3) {
-          return { label: 'Overcast', svg: icons.cloudy };
-        }
-        if (wmoCode === 45 || wmoCode === 48) {
-          return { label: 'Foggy', svg: icons.fog };
-        }
-        if (wmoCode >= 51 && wmoCode <= 57) {
-          return { label: 'Light Drizzle', svg: icons.rain };
-        }
-        if ((wmoCode >= 61 && wmoCode <= 67) || (wmoCode >= 80 && wmoCode <= 82)) {
-          return { label: 'Rainy', svg: icons.rain };
-        }
-        if ((wmoCode >= 71 && wmoCode <= 77) || (wmoCode >= 85 && wmoCode <= 86)) {
-          return { label: 'Snowy', svg: icons.snow };
-        }
-        if (wmoCode >= 95) {
-          return { label: 'Thunderstorm', svg: icons.thunder };
-        }
+        if (wmoCode === 0) return { label: day ? 'Sunny' : 'Clear Sky', svg: day ? icons.clearDay : icons.clearNight };
+        if (wmoCode === 1 || wmoCode === 2) return { label: 'Partly Cloudy', svg: day ? icons.partlyCloudyDay : icons.partlyCloudyNight };
+        if (wmoCode === 3) return { label: 'Overcast', svg: icons.cloudy };
+        if (wmoCode === 45 || wmoCode === 48) return { label: 'Foggy', svg: icons.fog };
+        if (wmoCode >= 51 && wmoCode <= 57) return { label: 'Light Drizzle', svg: icons.rain };
+        if ((wmoCode >= 61 && wmoCode <= 67) || (wmoCode >= 80 && wmoCode <= 82)) return { label: 'Rainy', svg: icons.rain };
+        if ((wmoCode >= 71 && wmoCode <= 77) || (wmoCode >= 85 && wmoCode <= 86)) return { label: 'Snowy', svg: icons.snow };
+        if (wmoCode >= 95) return { label: 'Thunderstorm', svg: icons.thunder };
         return { label: 'Cloudy', svg: icons.cloudy };
       }
-
-      /* ========================================================================
-         3. WORLDWIDE WEATHER API & LOCAL STORAGE ENGINE
-         ======================================================================== */
-      const STORAGE_KEYS = {
-        REGION: 'standby_weather_region_v1',
-        CACHE: 'standby_weather_cache_v1',
-        THEME: 'standby_display_theme_v1',
-        LAYOUT: 'standby_display_layout_v1',
-        SECONDS: 'standby_show_seconds_v1',
-        FORMAT24: 'standby_use_24h_v1',
-        SHOW_WEATHER: 'standby_show_weather_v1'
-      };
 
       const PRESET_REGIONS = [
         { name: 'Pimpri-Chinchwad', admin1: 'Maharashtra', country: 'India', latitude: 18.6298, longitude: 73.7997 },
@@ -1292,23 +2493,6 @@
         { name: 'Dubai', admin1: 'Dubai', country: 'United Arab Emirates', latitude: 25.2048, longitude: 55.2708 },
         { name: 'Sydney', admin1: 'New South Wales', country: 'Australia', latitude: -33.8688, longitude: 151.2093 }
       ];
-
-      function safeGetStorage(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch (e) {
-          return fallback;
-        }
-      }
-
-      function safeSetStorage(key, value) {
-        try {
-          localStorage.setItem(key, JSON.stringify(value));
-        } catch (e) {
-          // Ignore quota or sandboxed storage restriction
-        }
-      }
 
       let currentRegion = safeGetStorage(STORAGE_KEYS.REGION, PRESET_REGIONS[0]);
       let cachedWeather = safeGetStorage(STORAGE_KEYS.CACHE, {
@@ -1336,7 +2520,9 @@
         const subParts = [currentRegion.admin1, currentRegion.country].filter(Boolean);
         weatherRegionSubEl.textContent = subParts.join(', ') || 'Selected Region';
 
-        weatherTempEl.textContent = `${Math.round(data.temp)}°C`;
+        const roundedTemp = Math.round(data.temp);
+        weatherTempEl.textContent = `${roundedTemp}°C`;
+        sbDigitalTemp.textContent = `${roundedTemp}°`;
         weatherFeelsLikeEl.textContent = `${Math.round(data.feelsLike)}°C`;
         weatherHumidityEl.textContent = `${Math.round(data.humidity)}%`;
         weatherWindEl.textContent = `${Math.round(data.windSpeed)} km/h`;
@@ -1372,7 +2558,6 @@
           safeSetStorage(STORAGE_KEYS.CACHE, freshData);
           renderWeatherUI(freshData, 'Live');
         } catch (err) {
-          // Graceful fallback to last available cached weather data
           renderWeatherUI(cachedWeather, 'Live');
         }
       }
@@ -1385,7 +2570,7 @@
       }
 
       /* ========================================================================
-         4. WORLDWIDE CITY SEARCH & PRESET CHIPS
+         6. WORLDWIDE CITY SEARCH & PRESET CHIPS
          ======================================================================== */
       const presetCitiesGridEl = document.getElementById('presetCitiesGrid');
       const citySearchFormEl = document.getElementById('citySearchForm');
@@ -1459,7 +2644,7 @@
       });
 
       /* ========================================================================
-         5. THEMES, LAYOUTS, FULLSCREEN & INACTIVITY CURSOR AUTO-HIDE
+         7. CLASSIC THEMES, LAYOUTS, BACKGROUND UPLOAD, FULLSCREEN & IDLE HIDE
          ======================================================================== */
       const THEMES = [
         { id: 'oled-black', label: 'OLED Black' },
@@ -1470,8 +2655,6 @@
 
       let currentThemeId = safeGetStorage(STORAGE_KEYS.THEME, 'oled-black');
       let currentLayout = safeGetStorage(STORAGE_KEYS.LAYOUT, 'split');
-      showSeconds = safeGetStorage(STORAGE_KEYS.SECONDS, false);
-      use24HourFormat = safeGetStorage(STORAGE_KEYS.FORMAT24, true);
       let showWeatherWidget = safeGetStorage(STORAGE_KEYS.SHOW_WEATHER, true);
 
       const themeBtnLabelEl = document.getElementById('themeBtnLabel');
@@ -1516,7 +2699,7 @@
         toggleWeatherVisModalBtn.classList.toggle('is-on', showWeatherWidget);
         toggleWeatherVisModalBtn.setAttribute('aria-pressed', String(showWeatherWidget));
         weatherVisBtnLabelEl.textContent = showWeatherWidget ? 'Hide Weather' : 'Show Weather';
-        updateISTClock();
+        updateAllISTClocks();
       }
 
       function toggleWeatherWidgetVisibility() {
@@ -1556,6 +2739,100 @@
       document.getElementById('weatherVisBtn').addEventListener('click', toggleWeatherWidgetVisibility);
       toggleWeatherVisModalBtn.addEventListener('click', toggleWeatherWidgetVisibility);
 
+      // Classic Mode Video / Image Background Upload
+      const bgUploadInputEl = document.getElementById('bgUploadInput');
+      const bgImageEl = document.getElementById('bgImageEl');
+      const bgVideoEl = document.getElementById('bgVideoEl');
+      const uploadBgBtnEl = document.getElementById('uploadBgBtn');
+      const clearBgBtnEl = document.getElementById('clearBgBtn');
+      const modalUploadBgBtnEl = document.getElementById('modalUploadBgBtn');
+      const modalClearBgBtnEl = document.getElementById('modalClearBgBtn');
+      let currentBgObjectUrl = null;
+
+      function applyCustomBackground(url, mediaType) {
+        if (currentBgObjectUrl && currentBgObjectUrl !== url) {
+          try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
+        }
+        document.body.classList.add('has-custom-bg');
+        clearBgBtnEl.style.display = 'inline-flex';
+        modalClearBgBtnEl.style.display = 'inline-flex';
+
+        if (mediaType && mediaType.startsWith('video')) {
+          bgImageEl.classList.remove('is-active');
+          bgImageEl.removeAttribute('src');
+          bgVideoEl.src = url;
+          bgVideoEl.classList.add('is-active');
+          bgVideoEl.play().catch(() => {});
+        } else {
+          bgVideoEl.pause();
+          bgVideoEl.classList.remove('is-active');
+          bgVideoEl.removeAttribute('src');
+          bgImageEl.src = url;
+          bgImageEl.classList.add('is-active');
+        }
+      }
+
+      function clearCustomBackground() {
+        if (currentBgObjectUrl) {
+          try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
+          currentBgObjectUrl = null;
+        }
+        bgVideoEl.pause();
+        bgVideoEl.classList.remove('is-active');
+        bgVideoEl.removeAttribute('src');
+        bgImageEl.classList.remove('is-active');
+        bgImageEl.removeAttribute('src');
+        document.body.classList.remove('has-custom-bg');
+        clearBgBtnEl.style.display = 'none';
+        modalClearBgBtnEl.style.display = 'none';
+        bgUploadInputEl.value = '';
+        try { localStorage.removeItem('standby_custom_bg_img_v1'); } catch (e) {}
+      }
+
+      function triggerBgUpload() {
+        if (currentAppMode === 'standby') {
+          sbBgUploadInput.click();
+        } else {
+          bgUploadInputEl.click();
+        }
+      }
+
+      uploadBgBtnEl.addEventListener('click', () => bgUploadInputEl.click());
+      modalUploadBgBtnEl.addEventListener('click', () => bgUploadInputEl.click());
+      clearBgBtnEl.addEventListener('click', clearCustomBackground);
+      modalClearBgBtnEl.addEventListener('click', clearCustomBackground);
+
+      bgUploadInputEl.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const objUrl = URL.createObjectURL(file);
+        currentBgObjectUrl = objUrl;
+        applyCustomBackground(objUrl, file.type || 'image/png');
+
+        if (file.type.startsWith('image') && file.size < 3500000) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              localStorage.setItem('standby_custom_bg_img_v1', JSON.stringify({
+                type: file.type,
+                data: reader.result
+              }));
+            } catch (err) {}
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      try {
+        const savedBgRaw = localStorage.getItem('standby_custom_bg_img_v1');
+        if (savedBgRaw) {
+          const savedBg = JSON.parse(savedBgRaw);
+          if (savedBg && savedBg.data) {
+            applyCustomBackground(savedBg.data, savedBg.type || 'image/png');
+          }
+        }
+      } catch (e) {}
+
       document.getElementById('refreshWeatherBtn').addEventListener('click', () => {
         fetchLiveWeatherForRegion(currentRegion);
       });
@@ -1591,9 +2868,7 @@
           } else if (document.exitFullscreen) {
             await document.exitFullscreen();
           }
-        } catch (e) {
-          // Ignore if blocked by container permissions
-        }
+        } catch (e) {}
       }
 
       fullscreenBtn.addEventListener('click', toggleFullScreen);
@@ -1602,7 +2877,7 @@
         fullscreenBtnLabel.textContent = isFs ? 'Exit Full Screen' : 'Full Screen';
       });
 
-      // Keyboard Shortcuts (T: Theme, L: Layout, F: Fullscreen, S: Settings, Esc: Close Modal)
+      // Keyboard Shortcuts
       document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
           if (e.key === 'Escape') closeSettingsModal();
@@ -1610,16 +2885,23 @@
         }
         if (e.key === 'Escape') {
           closeSettingsModal();
-        } else if (e.key === 't' || e.key === 'T') {
-          document.getElementById('themeCycleBtn').click();
-        } else if (e.key === 'l' || e.key === 'L') {
-          document.getElementById('layoutToggleBtn').click();
+        } else if (e.key === 'm' || e.key === 'M') {
+          appModeToggleBtn.click();
         } else if (e.key === 'f' || e.key === 'F') {
           toggleFullScreen();
         } else if (e.key === 's' || e.key === 'S') {
           openSettingsModal();
-        } else if (e.key === 'w' || e.key === 'W') {
-          toggleWeatherWidgetVisibility();
+        } else if (e.key === 'b' || e.key === 'B') {
+          triggerBgUpload();
+        } else if (currentAppMode === 'standby') {
+          if (e.key === '1') applyStandbyStyle('analog');
+          else if (e.key === '2') applyStandbyStyle('calendar');
+          else if (e.key === '3') applyStandbyStyle('digital');
+          else if (e.key === '4') applyStandbyStyle('float');
+        } else {
+          if (e.key === 't' || e.key === 'T') document.getElementById('themeCycleBtn').click();
+          else if (e.key === 'l' || e.key === 'L') document.getElementById('layoutToggleBtn').click();
+          else if (e.key === 'w' || e.key === 'W') toggleWeatherWidgetVisibility();
         }
       });
 
@@ -1639,38 +2921,39 @@
         window.addEventListener(evt, resetIdleTimer, { passive: true });
       });
 
-      // Screen Wake Lock API to keep StandBy display active where browser permits
+      // Screen Wake Lock API
       async function requestScreenWakeLock() {
         try {
           if ('wakeLock' in navigator) {
             await navigator.wakeLock.request('screen');
           }
-        } catch (e) {
-          // Silently continue if unsupported or disallowed in iframe
-        }
+        } catch (e) {}
       }
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          updateISTClock();
+          updateAllISTClocks();
           requestScreenWakeLock();
         }
       });
 
       /* ========================================================================
-         6. INITIALIZATION & PERIODIC TIMERS
+         8. INITIALIZATION
          ======================================================================== */
+      buildWideAnalogTicks();
+      buildRoundClockFace();
       applyTheme(currentThemeId);
       applyLayout(currentLayout);
+      applyDigitalColor(currentDigitalColorId);
+      applyFloatColor(currentFloatColorId);
+      applyAppMode(currentAppMode);
       applyClockFlags();
       renderPresetChips();
       renderWeatherUI(cachedWeather, 'Live');
 
-      // Immediate IST clock render & 1-second continuous interval
-      updateISTClock();
-      setInterval(updateISTClock, 1000);
+      updateAllISTClocks();
+      startClockLoop();
 
-      // Immediate live weather fetch & 10-minute periodic refresh
       fetchLiveWeatherForRegion(currentRegion);
       setInterval(() => {
         fetchLiveWeatherForRegion(currentRegion);
