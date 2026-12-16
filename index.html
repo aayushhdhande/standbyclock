@@ -3670,10 +3670,10 @@
             }
 
             float terrain(vec2 p, float t) {
-              vec2 drift = vec2(t * 0.045, -t * 0.028);
-              float n1 = snoise(vec3(p * 1.15 + drift, t * 0.055));
-              float n2 = snoise(vec3(p * 2.35 - drift * 0.7, t * 0.075 + 11.4)) * 0.36;
-              float n3 = snoise(vec3(p * 4.4 + drift * 0.35, t * 0.04 + 27.1)) * 0.11;
+              vec2 drift = vec2(t * 0.007, -t * 0.0045);
+              float n1 = snoise(vec3(p * 1.15 + drift, t * 0.009));
+              float n2 = snoise(vec3(p * 2.35 - drift * 0.7, t * 0.012 + 11.4)) * 0.36;
+              float n3 = snoise(vec3(p * 4.4 + drift * 0.35, t * 0.007 + 27.1)) * 0.11;
               return n1 + n2 + n3;
             }
 
@@ -3779,8 +3779,8 @@
               for (let x = 0; x <= w; x += 20 * dpr) {
                 const nx = x / w;
                 const y = baseY
-                  + Math.sin(nx * 5.2 + t * 0.45 + i * 0.42) * 34 * dpr
-                  + Math.cos(nx * 9.1 - t * 0.32 + i * 0.25) * 16 * dpr;
+                  + Math.sin(nx * 5.2 + t * 0.08 + i * 0.42) * 34 * dpr
+                  + Math.cos(nx * 9.1 - t * 0.055 + i * 0.25) * 16 * dpr;
                 if (x === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
               }
