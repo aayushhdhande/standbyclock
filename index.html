@@ -495,19 +495,35 @@
       transform: translateY(-0.05em);
     }
 
+    body.show-seconds .ref-time-row {
+      font-size: calc(var(--u) * 2.68);
+    }
+
     .ref-time-seconds {
-      font-family: 'Bebas Neue', 'Nimbus Sans Narrow', sans-serif;
-      font-size: calc(var(--u) * 0.82);
-      line-height: 1;
-      color: var(--clock-condensed-color);
-      margin-left: calc(var(--u) * 0.14);
-      letter-spacing: 0.04em;
-      opacity: 0.85;
       display: none;
+      align-items: baseline;
+      font-family: inherit;
+      font-size: 1em;
+      line-height: inherit;
+      letter-spacing: inherit;
+      color: var(--clock-condensed-color);
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
     }
 
     body.show-seconds .ref-time-seconds {
-      display: inline-block;
+      display: inline-flex;
+    }
+
+    .ref-date-ordinal {
+      font-size: 0.56em;
+      vertical-align: super;
+      line-height: 0;
+      position: relative;
+      top: -0.14em;
+      margin-left: 0.04em;
+      margin-right: 0.16em;
+      letter-spacing: 0.03em;
     }
 
     .ref-time-ampm {
@@ -1626,7 +1642,7 @@
     }
   </style>
 </head>
-<body data-theme="oled-black" data-layout="split" data-app-mode="classic">
+<body data-theme="oled-black" data-layout="split" data-app-mode="classic" class="hide-weather">
 
   <!-- Custom Uploaded Background Video / Image Layer (Classic Mode) -->
   <div class="bg-media-layer" id="bgMediaLayer" aria-hidden="true">
@@ -1741,12 +1757,11 @@
       <section class="reference-clock-wrapper" aria-label="Indian Standard Time Clock and Date">
         <div class="clock-monolith">
           <div class="ref-time-row">
-            <span id="clockHours">18</span><span class="ref-time-colon">:</span><span id="clockMinutes">26</span>
-            <span class="ref-time-seconds" id="clockSeconds">:00</span>
+            <span id="clockHours">18</span><span class="ref-time-colon">:</span><span id="clockMinutes">26</span><span class="ref-time-seconds" id="clockSecondsWrap"><span class="ref-time-colon">:</span><span id="clockSeconds">00</span></span>
             <span class="ref-time-ampm" id="clockAmPm">PM</span>
           </div>
           <div class="ref-weekday-script" id="clockWeekday">Tuesday</div>
-          <div class="ref-date-row" id="clockFullDate">15 TH DECEMBER 2026</div>
+          <div class="ref-date-row" id="clockFullDate">16<sup class="ref-date-ordinal">TH</sup> DECEMBER 2026</div>
         </div>
       </section>
 
@@ -2093,7 +2108,7 @@
       <span class="modal-section-label">Clock & Widget Display Options</span>
       <div class="toggle-row classic-only-ctrl">
         <span>Show Weather Widget</span>
-        <button type="button" class="toggle-switch is-on" id="toggleWeatherVisModalBtn" aria-pressed="true">
+        <button type="button" class="toggle-switch" id="toggleWeatherVisModalBtn" aria-pressed="false">
           <span class="toggle-knob"></span>
         </button>
       </div>
@@ -2174,7 +2189,7 @@
         LAYOUT: 'standby_display_layout_v1',
         SECONDS: 'standby_show_seconds_v1',
         FORMAT24: 'standby_use_24h_v1',
-        SHOW_WEATHER: 'standby_show_weather_v1',
+        SHOW_WEATHER: 'standby_show_weather_v2',
         APP_MODE: 'standby_app_mode_v1',
         SB_STYLE: 'standby_apple_style_v1',
         SB_DIGITAL_COLOR: 'standby_digital_color_v1',
@@ -2462,7 +2477,7 @@
         // 1. Classic Reference Clock
         clockHoursEl.textContent = hoursPadded;
         clockMinutesEl.textContent = minutesPadded;
-        clockSecondsEl.textContent = ':' + secondsPadded;
+        clockSecondsEl.textContent = secondsPadded;
         clockAmPmEl.textContent = ampm;
 
         const weekdayStr = ist.weekday || 'Tuesday';
@@ -2472,7 +2487,7 @@
         const yearInt = parseInt(ist.year || '2026', 10);
 
         clockWeekdayEl.textContent = weekdayStr;
-        clockFullDateEl.textContent = `${dayInt} ${getOrdinalSuffix(dayInt)} ${monthUpper} ${yearInt}`;
+        clockFullDateEl.innerHTML = `${dayInt}<sup class="ref-date-ordinal">${getOrdinalSuffix(dayInt)}</sup> ${monthUpper} ${yearInt}`;
 
         // 2. StandBy Style 1 & 2 Analog Hands (Smooth IST Sweep)
         const secFloat = second + ms / 1000;
@@ -2906,7 +2921,7 @@
 
       let currentThemeId = safeGetStorage(STORAGE_KEYS.THEME, 'oled-black');
       let currentLayout = safeGetStorage(STORAGE_KEYS.LAYOUT, 'split');
-      let showWeatherWidget = safeGetStorage(STORAGE_KEYS.SHOW_WEATHER, true);
+      let showWeatherWidget = safeGetStorage(STORAGE_KEYS.SHOW_WEATHER, false);
 
       const themeBtnLabelEl = document.getElementById('themeBtnLabel');
       const timezoneBadgeTextEl = document.getElementById('timezoneBadgeText');
