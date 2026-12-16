@@ -170,7 +170,20 @@
       display: block;
     }
 
-    .bg-youtube-iframe {
+    .bg-youtube-host {
+      position: absolute;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-youtube-host.is-active {
+      display: block;
+    }
+
+    .bg-youtube-iframe,
+    .bg-youtube-host iframe {
       position: absolute;
       top: 50%;
       left: 50%;
@@ -181,11 +194,44 @@
       transform: translate(-50%, -50%) scale(1.06);
       border: 0;
       pointer-events: none;
-      display: none;
+      display: block;
     }
 
-    .bg-youtube-iframe.is-active {
-      display: block;
+    .yt-unlock-pill {
+      position: fixed;
+      bottom: 5.2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 48;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 1.05rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(18, 18, 22, 0.72);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease, background 0.2s ease;
+    }
+
+    .yt-unlock-pill.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .yt-unlock-pill:active {
+      transform: translateX(-50%) scale(0.96);
     }
 
     .bg-media-dimmer {
@@ -2120,7 +2166,7 @@
   <div class="bg-media-layer" id="bgMediaLayer" aria-hidden="true">
     <img id="bgImageEl" alt="" />
     <video id="bgVideoEl" autoplay loop muted playsinline></video>
-    <iframe class="bg-youtube-iframe" id="bgYoutubeEl" allow="autoplay; encrypted-media" tabindex="-1" title="Classic Mode YouTube Background"></iframe>
+    <div class="bg-youtube-host" id="bgYoutubeEl"></div>
     <div class="bg-media-dimmer"></div>
   </div>
 
@@ -2128,9 +2174,15 @@
   <div class="bg-media-layer" id="sbBgMediaLayer" aria-hidden="true">
     <img id="sbBgImageEl" alt="" />
     <video id="sbBgVideoEl" autoplay loop muted playsinline></video>
-    <iframe class="bg-youtube-iframe" id="sbBgYoutubeEl" allow="autoplay; encrypted-media" tabindex="-1" title="StandBy Mode YouTube Background"></iframe>
+    <div class="bg-youtube-host" id="sbBgYoutubeEl"></div>
     <div class="bg-media-dimmer"></div>
   </div>
+
+  <!-- Mobile Autoplay Fallback Pill (only appears if phone blocks muted autoplay) -->
+  <button type="button" class="yt-unlock-pill" id="ytUnlockPill" aria-label="Tap to play YouTube background">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+    <span>Tap to Play Background</span>
+  </button>
 
   <!-- Hidden File Inputs -->
   <input type="file" id="bgUploadInput" accept="image/*,video/*" style="display: none;" />
@@ -3171,6 +3223,7 @@
         appModeToggleLabel.textContent = currentAppMode === 'standby' ? 'Classic Mode' : 'StandBy Mode';
         applyStandbyStyle(currentStandbyStyle);
         if (typeof syncYoutubeModalState === 'function') syncYoutubeModalState();
+        if (typeof syncYouTubePlaybackForMode === 'function') syncYouTubePlaybackForMode();
       }
 
       appModeToggleBtn.addEventListener('click', () => {
@@ -3208,14 +3261,312 @@
       }
 
       function buildYouTubeEmbedUrl(videoId) {
-        return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1`;
+        const params = new URLSearchParams({
+          autoplay: '1',
+          mute: '1',
+          loop: '1',
+          playlist: videoId,
+          controls: '0',
+          rel: '0',
+          modestbranding: '1',
+          playsinline: '1',
+          iv_load_policy: '3',
+          disablekb: '1',
+          fs: '0',
+          enablejsapi: '1'
+        });
+        try {
+          if (window.location && /^https?:$/.test(window.location.protocol) && window.location.origin && window.location.origin !== 'null') {
+            params.set('origin', window.location.origin);
+          }
+        } catch (e) {}
+        return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
       }
+
+      // Mobile-Reliable YouTube IFrame Player API Controller (Autoplay + Seamless Loop)
+      const ytUnlockPillEl = document.getElementById('ytUnlockPill');
+      const ytApiQueue = [];
+      let ytApiLoading = false;
+      let ytApiReady = Boolean(window.YT && window.YT.Player);
+      let ytGestureArmed = false;
+
+      const ytSlots = {
+        standby: {
+          host: document.getElementById('sbBgYoutubeEl'),
+          bodyClass: 'has-standby-bg',
+          iframe: null,
+          player: null,
+          videoId: null,
+          loopTimer: null,
+          autoplayCheckTimer: null,
+          needsUnlock: false
+        },
+        classic: {
+          host: document.getElementById('bgYoutubeEl'),
+          bodyClass: 'has-custom-bg',
+          iframe: null,
+          player: null,
+          videoId: null,
+          loopTimer: null,
+          autoplayCheckTimer: null,
+          needsUnlock: false
+        }
+      };
+
+      function ensureYouTubeApi(cb) {
+        if (window.YT && window.YT.Player) {
+          ytApiReady = true;
+          cb();
+          return;
+        }
+        ytApiQueue.push(cb);
+        if (ytApiLoading) return;
+        ytApiLoading = true;
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+          ytApiReady = true;
+          if (typeof prevReady === 'function') {
+            try { prevReady(); } catch (e) {}
+          }
+          while (ytApiQueue.length) {
+            const fn = ytApiQueue.shift();
+            try { fn(); } catch (e) {}
+          }
+        };
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        document.head.appendChild(tag);
+      }
+
+      function sendYouTubePostCommand(iframe, func, args) {
+        if (!iframe || !iframe.contentWindow) return;
+        try {
+          iframe.contentWindow.postMessage(JSON.stringify({
+            event: 'command',
+            func: func,
+            args: args || []
+          }), '*');
+        } catch (e) {}
+      }
+
+      function updateYtUnlockPill() {
+        if (!ytUnlockPillEl) return;
+        const activeSlot = ytSlots[currentAppMode];
+        const show = Boolean(activeSlot && activeSlot.videoId && activeSlot.needsUnlock);
+        ytUnlockPillEl.classList.toggle('is-visible', show);
+      }
+
+      function startSlotLoopMonitor(slotName) {
+        const slot = ytSlots[slotName];
+        if (!slot) return;
+        if (slot.loopTimer) clearInterval(slot.loopTimer);
+        slot.loopTimer = setInterval(() => {
+          if (!slot.player || !slot.videoId || currentAppMode !== slotName || document.hidden) return;
+          try {
+            const state = typeof slot.player.getPlayerState === 'function' ? slot.player.getPlayerState() : -1;
+            if (state === 0) {
+              slot.player.seekTo(0, true);
+              slot.player.mute();
+              slot.player.playVideo();
+              return;
+            }
+            if (state === 1 && typeof slot.player.getDuration === 'function' && typeof slot.player.getCurrentTime === 'function') {
+              const dur = slot.player.getDuration();
+              const cur = slot.player.getCurrentTime();
+              if (dur > 1.5 && cur >= dur - 0.35) {
+                slot.player.seekTo(0, true);
+                slot.player.playVideo();
+              }
+            }
+          } catch (e) {}
+        }, 500);
+      }
+
+      function playYouTubeSlot(slotName) {
+        const slot = ytSlots[slotName];
+        if (!slot || !slot.videoId) return;
+        if (slot.player) {
+          try {
+            slot.player.mute();
+            if (typeof slot.player.setLoop === 'function') slot.player.setLoop(true);
+            slot.player.playVideo();
+          } catch (e) {}
+        }
+        sendYouTubePostCommand(slot.iframe, 'mute');
+        sendYouTubePostCommand(slot.iframe, 'playVideo');
+      }
+
+      function pauseYouTubeSlot(slotName) {
+        const slot = ytSlots[slotName];
+        if (!slot) return;
+        if (slot.player && typeof slot.player.pauseVideo === 'function') {
+          try { slot.player.pauseVideo(); } catch (e) {}
+        }
+        sendYouTubePostCommand(slot.iframe, 'pauseVideo');
+      }
+
+      function armMobileGestureUnlock() {
+        if (ytGestureArmed) return;
+        ytGestureArmed = true;
+        const onUnlockGesture = () => {
+          ytGestureArmed = false;
+          document.removeEventListener('touchstart', onUnlockGesture, true);
+          document.removeEventListener('pointerdown', onUnlockGesture, true);
+          const activeSlot = ytSlots[currentAppMode];
+          if (activeSlot && activeSlot.videoId && activeSlot.needsUnlock) {
+            playYouTubeSlot(currentAppMode);
+          }
+        };
+        document.addEventListener('touchstart', onUnlockGesture, { capture: true, passive: true });
+        document.addEventListener('pointerdown', onUnlockGesture, { capture: true, passive: true });
+      }
+
+      function destroyYouTubeSlot(slotName) {
+        const slot = ytSlots[slotName];
+        if (!slot) return;
+        if (slot.loopTimer) { clearInterval(slot.loopTimer); slot.loopTimer = null; }
+        if (slot.autoplayCheckTimer) { clearTimeout(slot.autoplayCheckTimer); slot.autoplayCheckTimer = null; }
+        if (slot.player && typeof slot.player.destroy === 'function') {
+          try { slot.player.destroy(); } catch (e) {}
+        }
+        slot.player = null;
+        slot.iframe = null;
+        slot.videoId = null;
+        slot.needsUnlock = false;
+        if (slot.host) {
+          slot.host.classList.remove('is-active');
+          slot.host.innerHTML = '';
+        }
+        updateYtUnlockPill();
+      }
+
+      function mountYouTubeSlot(slotName, videoId) {
+        const slot = ytSlots[slotName];
+        if (!slot || !slot.host) return;
+        destroyYouTubeSlot(slotName);
+        slot.videoId = videoId;
+
+        // Make container visible BEFORE creating iframe so mobile Safari/Chrome allow muted autoplay
+        document.body.classList.add(slot.bodyClass);
+        slot.host.classList.add('is-active');
+
+        const iframe = document.createElement('iframe');
+        const iframeId = `ytBgIframe_${slotName}_${Date.now()}`;
+        iframe.id = iframeId;
+        iframe.className = 'bg-youtube-iframe is-active';
+        iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.setAttribute('playsinline', '');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('tabindex', '-1');
+        iframe.title = slotName === 'standby' ? 'StandBy Mode YouTube Background' : 'Classic Mode YouTube Background';
+        iframe.src = buildYouTubeEmbedUrl(videoId);
+
+        iframe.addEventListener('load', () => {
+          if (slot.videoId !== videoId) return;
+          if (currentAppMode === slotName) {
+            sendYouTubePostCommand(iframe, 'mute');
+            sendYouTubePostCommand(iframe, 'playVideo');
+          }
+        });
+
+        slot.host.appendChild(iframe);
+        slot.iframe = iframe;
+
+        ensureYouTubeApi(() => {
+          if (slot.videoId !== videoId || !document.getElementById(iframeId)) return;
+          try {
+            slot.player = new window.YT.Player(iframeId, {
+              events: {
+                onReady: (ev) => {
+                  if (slot.videoId !== videoId) return;
+                  try {
+                    ev.target.mute();
+                    if (typeof ev.target.setLoop === 'function') ev.target.setLoop(true);
+                    if (currentAppMode === slotName) {
+                      ev.target.playVideo();
+                      startSlotLoopMonitor(slotName);
+                      if (slot.autoplayCheckTimer) clearTimeout(slot.autoplayCheckTimer);
+                      slot.autoplayCheckTimer = setTimeout(() => {
+                        if (slot.videoId !== videoId || currentAppMode !== slotName) return;
+                        try {
+                          const st = ev.target.getPlayerState();
+                          if (st !== 1 && st !== 3) {
+                            ev.target.mute();
+                            ev.target.playVideo();
+                            slot.needsUnlock = true;
+                            updateYtUnlockPill();
+                            armMobileGestureUnlock();
+                          }
+                        } catch (err) {}
+                      }, 1600);
+                    } else {
+                      ev.target.pauseVideo();
+                    }
+                  } catch (e) {}
+                },
+                onStateChange: (ev) => {
+                  if (slot.videoId !== videoId) return;
+                  if (ev.data === 1) {
+                    slot.needsUnlock = false;
+                    updateYtUnlockPill();
+                    try { ev.target.mute(); } catch (e) {}
+                    startSlotLoopMonitor(slotName);
+                  } else if (ev.data === 0) {
+                    try {
+                      ev.target.seekTo(0, true);
+                      ev.target.mute();
+                      ev.target.playVideo();
+                    } catch (e) {}
+                  } else if ((ev.data === 2 || ev.data === 5) && currentAppMode === slotName && !document.hidden) {
+                    slot.needsUnlock = true;
+                    updateYtUnlockPill();
+                    armMobileGestureUnlock();
+                  }
+                }
+              }
+            });
+          } catch (e) {}
+        });
+      }
+
+      function syncYouTubePlaybackForMode() {
+        const active = currentAppMode === 'standby' ? 'standby' : 'classic';
+        const inactive = active === 'standby' ? 'classic' : 'standby';
+        pauseYouTubeSlot(inactive);
+        if (ytSlots[active] && ytSlots[active].videoId) {
+          playYouTubeSlot(active);
+          startSlotLoopMonitor(active);
+        }
+        updateYtUnlockPill();
+      }
+
+      if (ytUnlockPillEl) {
+        ytUnlockPillEl.addEventListener('click', () => {
+          const activeSlot = ytSlots[currentAppMode];
+          if (activeSlot && activeSlot.videoId) {
+            activeSlot.needsUnlock = false;
+            updateYtUnlockPill();
+            playYouTubeSlot(currentAppMode);
+            startSlotLoopMonitor(currentAppMode);
+          }
+        });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          const activeSlot = ytSlots[currentAppMode];
+          if (activeSlot && activeSlot.videoId) {
+            playYouTubeSlot(currentAppMode);
+          }
+        }
+      });
 
       // StandBy Custom Video / Image / YouTube Background on Deep Black OLED
       const sbBgUploadInput = document.getElementById('sbBgUploadInput');
       const sbBgImageEl = document.getElementById('sbBgImageEl');
       const sbBgVideoEl = document.getElementById('sbBgVideoEl');
-      const sbBgYoutubeEl = document.getElementById('sbBgYoutubeEl');
       const clearActiveBgBtnEl = document.getElementById('clearActiveBgBtn');
       let sbBgObjectUrl = null;
 
@@ -3232,8 +3583,7 @@
         if (sbBgObjectUrl && sbBgObjectUrl !== url) {
           try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
         }
-        sbBgYoutubeEl.classList.remove('is-active');
-        sbBgYoutubeEl.removeAttribute('src');
+        destroyYouTubeSlot('standby');
         try { localStorage.removeItem(STORAGE_KEYS.SB_YT_BG); } catch (e) {}
 
         document.body.classList.add('has-standby-bg');
@@ -3266,9 +3616,7 @@
         sbBgImageEl.removeAttribute('src');
         try { localStorage.removeItem(STORAGE_KEYS.SB_CUSTOM_IMG); } catch (e) {}
 
-        sbBgYoutubeEl.src = buildYouTubeEmbedUrl(videoId);
-        sbBgYoutubeEl.classList.add('is-active');
-        document.body.classList.add('has-standby-bg');
+        mountYouTubeSlot('standby', videoId);
         try { localStorage.setItem(STORAGE_KEYS.SB_YT_BG, videoId); } catch (e) {}
         syncYoutubeModalState();
       }
@@ -3283,8 +3631,7 @@
         sbBgVideoEl.removeAttribute('src');
         sbBgImageEl.classList.remove('is-active');
         sbBgImageEl.removeAttribute('src');
-        sbBgYoutubeEl.classList.remove('is-active');
-        sbBgYoutubeEl.removeAttribute('src');
+        destroyYouTubeSlot('standby');
         document.body.classList.remove('has-standby-bg');
         sbBgUploadInput.value = '';
         try {
@@ -3662,15 +4009,13 @@
       const bgUploadInputEl = document.getElementById('bgUploadInput');
       const bgImageEl = document.getElementById('bgImageEl');
       const bgVideoEl = document.getElementById('bgVideoEl');
-      const bgYoutubeEl = document.getElementById('bgYoutubeEl');
       let currentBgObjectUrl = null;
 
       function applyCustomBackground(url, mediaType) {
         if (currentBgObjectUrl && currentBgObjectUrl !== url) {
           try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
         }
-        bgYoutubeEl.classList.remove('is-active');
-        bgYoutubeEl.removeAttribute('src');
+        destroyYouTubeSlot('classic');
         try { localStorage.removeItem(STORAGE_KEYS.CLASSIC_YT_BG); } catch (e) {}
 
         document.body.classList.add('has-custom-bg');
@@ -3703,9 +4048,7 @@
         bgImageEl.removeAttribute('src');
         try { localStorage.removeItem('standby_custom_bg_img_v1'); } catch (e) {}
 
-        bgYoutubeEl.src = buildYouTubeEmbedUrl(videoId);
-        bgYoutubeEl.classList.add('is-active');
-        document.body.classList.add('has-custom-bg');
+        mountYouTubeSlot('classic', videoId);
         try { localStorage.setItem(STORAGE_KEYS.CLASSIC_YT_BG, videoId); } catch (e) {}
         syncYoutubeModalState();
       }
@@ -3720,8 +4063,7 @@
         bgVideoEl.removeAttribute('src');
         bgImageEl.classList.remove('is-active');
         bgImageEl.removeAttribute('src');
-        bgYoutubeEl.classList.remove('is-active');
-        bgYoutubeEl.removeAttribute('src');
+        destroyYouTubeSlot('classic');
         document.body.classList.remove('has-custom-bg');
         bgUploadInputEl.value = '';
         try {
@@ -3838,6 +4180,7 @@
           youtubeBgStatusEl.textContent = `Playing YouTube video (${videoId}) in Classic Mode.`;
         }
         youtubeBgStatusEl.style.color = 'var(--text-secondary)';
+        closeCustomBgModal();
       });
 
       bgUploadInputEl.addEventListener('change', (e) => {
