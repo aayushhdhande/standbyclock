@@ -802,22 +802,38 @@
       display: flex;
     }
 
-    /* --- STYLE 1: WIDE ANALOG CLOCK (Mirrors Image 1) --- */
+    /* --- STYLE 1: WIDE ANALOG CLOCK (Apple Liquid Glass StandBy Precision) --- */
     .sb-analog-container {
-      width: min(94vw, 1380px);
-      height: min(86vh, 690px);
+      width: min(94vw, 1320px);
+      aspect-ratio: 2 / 1;
+      max-height: 84vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      border-radius: clamp(28px, 5.5vw, 72px);
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.032) 0%, rgba(0, 0, 0, 0) 58%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        inset 0 0 28px rgba(255, 255, 255, 0.02),
+        0 20px 60px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      position: relative;
       transform: scale(var(--clock-scale));
       transform-origin: center center;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    body.has-standby-bg .sb-analog-container {
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(10px) saturate(135%);
+      -webkit-backdrop-filter: blur(10px) saturate(135%);
+    }
+
     #sbAnalogSvg {
       width: 100%;
       height: 100%;
-      overflow: visible;
+      display: block;
     }
 
     /* --- STYLE 2: CIRCULAR ANALOG CLOCK + MONTHLY CALENDAR (Mirrors Image 2) --- */
@@ -1805,39 +1821,84 @@
     <div class="sb-clock-view is-active" id="sbViewAnalog">
       <div class="sb-analog-container">
         <svg id="sbAnalogSvg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
-          <!-- Ticks generated dynamically via JS to match Apple's exact perimeter radial geometry -->
+          <defs>
+            <!-- Apple Liquid Glass Specular Gradients -->
+            <linearGradient id="lgNumeralGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+              <stop offset="48%" stop-color="#f2f6fc" stop-opacity="0.96" />
+              <stop offset="56%" stop-color="#d8e0ec" stop-opacity="0.90" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.98" />
+            </linearGradient>
+
+            <linearGradient id="lgHandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#dce4f0" />
+              <stop offset="35%" stop-color="#ffffff" />
+              <stop offset="70%" stop-color="#f5f8fd" />
+              <stop offset="100%" stop-color="#cfd8e6" />
+            </linearGradient>
+
+            <linearGradient id="lgSecondGrad" gradientUnits="userSpaceOnUse" x1="500" y1="34" x2="500" y2="288">
+              <stop offset="0%" stop-color="#ffb340" />
+              <stop offset="55%" stop-color="#ff9500" />
+              <stop offset="100%" stop-color="#e87a00" />
+            </linearGradient>
+
+            <linearGradient id="lgHourBatonGrad" gradientUnits="userSpaceOnUse" x1="500" y1="30" x2="500" y2="470">
+              <stop offset="0%" stop-color="#dce0e8" stop-opacity="0.92" />
+              <stop offset="50%" stop-color="#b8bcc6" stop-opacity="0.84" />
+              <stop offset="100%" stop-color="#d4d8e0" stop-opacity="0.88" />
+            </linearGradient>
+
+            <filter id="lgHandShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.72" />
+            </filter>
+
+            <filter id="lgSecondShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#ff9500" flood-opacity="0.32" />
+            </filter>
+
+            <filter id="lgNumeralGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
+          </defs>
+
+          <!-- Subtle Liquid Glass Inner Edge Highlight -->
+          <rect x="14" y="14" width="972" height="472" rx="76" ry="76" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.2" />
+
+          <!-- Smooth Rounded-Rectangle Perimeter Radial Ticks (Generated via exact corner-arc raycast) -->
           <g id="sbAnalogTicksGroup"></g>
 
-          <!-- Wide geometric white cardinal numerals 12, 3, 6, 9 -->
-          <g fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central">
-            <text x="500" y="114" font-size="60" transform="translate(500,114) scale(1.22, 0.96) translate(-500,-114)">12</text>
-            <text x="822" y="250" font-size="60" transform="translate(822,250) scale(1.22, 0.96) translate(-822,-250)">3</text>
-            <text x="500" y="388" font-size="60" transform="translate(500,388) scale(1.22, 0.96) translate(-500,-388)">6</text>
-            <text x="178" y="250" font-size="60" transform="translate(178,250) scale(1.22, 0.96) translate(-178,-250)">9</text>
+          <!-- Wide Geometric Liquid Glass Cardinal Numerals 12, 3, 6, 9 -->
+          <g fill="url(#lgNumeralGrad)" stroke="rgba(255,255,255,0.28)" stroke-width="0.6" filter="url(#lgNumeralGlow)" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central">
+            <text x="500" y="108" font-size="60" transform="translate(500,108) scale(1.24, 0.94) translate(-500,-108)">12</text>
+            <text x="808" y="250" font-size="60" transform="translate(808,250) scale(1.24, 0.94) translate(-808,-250)">3</text>
+            <text x="500" y="392" font-size="60" transform="translate(500,392) scale(1.24, 0.94) translate(-500,-392)">6</text>
+            <text x="192" y="250" font-size="60" transform="translate(192,250) scale(1.24, 0.94) translate(-192,-250)">9</text>
           </g>
 
-          <!-- Right-side Date Complication (WED 19 style — NO left-side alarm) -->
-          <text x="708" y="251" text-anchor="middle" dominant-baseline="central" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="25" font-weight="600" letter-spacing="0.5">
-            <tspan id="sbAnalogDayAbbr" fill="#e5484d">TUE</tspan><tspan id="sbAnalogDayNum" fill="#ffffff" dx="7">15</tspan>
+          <!-- Right-Side Date Complication (WED 19 style — NO left-side alarm) -->
+          <text x="702" y="251" text-anchor="middle" dominant-baseline="central" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="25" font-weight="600" letter-spacing="0.6">
+            <tspan id="sbAnalogDayAbbr" fill="#ff453a">TUE</tspan><tspan id="sbAnalogDayNum" fill="#ffffff" dx="7">15</tspan>
           </text>
 
-          <!-- Hour Hand (White thick capsule with thin stem) -->
-          <g id="sbAnalogHourHand" transform="rotate(0 500 250)">
-            <line x1="500" y1="250" x2="500" y2="215" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
-            <line x1="500" y1="220" x2="500" y2="145" stroke="#ffffff" stroke-width="14.5" stroke-linecap="round" />
+          <!-- Hour Hand (Sculpted Liquid Glass white capsule with narrow stem) -->
+          <g id="sbAnalogHourHand" transform="rotate(0 500 250)" filter="url(#lgHandShadow)">
+            <line x1="500" y1="250" x2="500" y2="214" stroke="#e5ebf5" stroke-width="5.5" stroke-linecap="round" />
+            <rect x="492.5" y="138" width="15" height="84" rx="7.5" fill="url(#lgHandGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="0.9" />
           </g>
 
-          <!-- Minute Hand (Longer white thick capsule with thin stem) -->
-          <g id="sbAnalogMinuteHand" transform="rotate(0 500 250)">
-            <line x1="500" y1="250" x2="500" y2="212" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
-            <line x1="500" y1="217" x2="500" y2="62" stroke="#ffffff" stroke-width="13.5" stroke-linecap="round" />
+          <!-- Minute Hand (Longer sculpted Liquid Glass white capsule with narrow stem) -->
+          <g id="sbAnalogMinuteHand" transform="rotate(0 500 250)" filter="url(#lgHandShadow)">
+            <line x1="500" y1="250" x2="500" y2="210" stroke="#e5ebf5" stroke-width="5.5" stroke-linecap="round" />
+            <rect x="493" y="54" width="14" height="164" rx="7" fill="url(#lgHandGrad)" stroke="rgba(255,255,255,0.72)" stroke-width="0.9" />
           </g>
 
-          <!-- Orange Sweep Second Hand + Hub -->
-          <g id="sbAnalogSecondHand" transform="rotate(0 500 250)">
-            <line x1="500" y1="286" x2="500" y2="38" stroke="#ff9500" stroke-width="3.2" stroke-linecap="round" />
-            <circle cx="500" cy="250" r="8.5" fill="#000000" stroke="#ffffff" stroke-width="2.2" />
-            <circle cx="500" cy="250" r="6" fill="#000000" stroke="#ff9500" stroke-width="3" />
+          <!-- Orange Liquid Glass Sweep Second Hand + Layered Precision Center Hub -->
+          <g id="sbAnalogSecondHand" transform="rotate(0 500 250)" filter="url(#lgSecondShadow)">
+            <rect x="498.3" y="34" width="3.4" height="254" rx="1.7" fill="url(#lgSecondGrad)" />
+            <circle cx="500" cy="250" r="9.5" fill="#111114" stroke="rgba(255,255,255,0.88)" stroke-width="2.2" />
+            <circle cx="500" cy="250" r="6.2" fill="#000000" stroke="#ff9500" stroke-width="3" />
+            <circle cx="500" cy="250" r="2.2" fill="#000000" />
           </g>
         </svg>
       </div>
@@ -2141,12 +2202,12 @@
       /* ========================================================================
          2. BUILD SVG DIALS FOR APPLE STANDBY ANALOG & CALENDAR CLOCKS
          ======================================================================== */
-      // Style 1: Wide Perimeter Radial Ticks (Exact mirror of Image 1)
+      // Style 1: Wide Rounded-Rectangle Perimeter Radial Ticks (Exact Apple StandBy Liquid Glass geometry)
       function buildWideAnalogTicks() {
         const group = document.getElementById('sbAnalogTicksGroup');
         if (!group) return;
         const cx = 500, cy = 250;
-        const halfW = 466, halfH = 224;
+        const halfW = 460, halfH = 216, cornerR = 66;
         let svgHtml = '';
 
         for (let i = 0; i < 60; i++) {
@@ -2154,32 +2215,45 @@
           const rad = (deg * Math.PI) / 180;
           const cos = Math.cos(rad);
           const sin = Math.sin(rad);
+          const dx = Math.abs(cos);
+          const dy = Math.abs(sin);
 
-          // Ray-cast from center (500, 250) to outer rectangle boundary
-          const tx = Math.abs(cos) > 1e-6 ? halfW / Math.abs(cos) : 1e9;
-          const ty = Math.abs(sin) > 1e-6 ? halfH / Math.abs(sin) : 1e9;
-          const distEdge = Math.min(tx, ty);
+          // Exact ray-cast from (cx, cy) to rounded-rectangle perimeter (halfW, halfH, cornerR)
+          const tx = dx > 1e-6 ? halfW / dx : 1e9;
+          const ty = dy > 1e-6 ? halfH / dy : 1e9;
+          let distEdge = Math.min(tx, ty);
+          const px = dx * distEdge;
+          const py = dy * distEdge;
+          const cxc = halfW - cornerR;
+          const cyc = halfH - cornerR;
+
+          if (px > cxc && py > cyc) {
+            const b = dx * cxc + dy * cyc;
+            const c = cxc * cxc + cyc * cyc - cornerR * cornerR;
+            const disc = Math.max(0, b * b - c);
+            distEdge = b + Math.sqrt(disc);
+          }
 
           const isHour = i % 5 === 0;
           const isCardinal = i % 15 === 0;
 
           let len, stroke, strokeW;
           if (isCardinal) {
-            // 12, 3, 6, 9 medium outer tick
-            len = (i === 0 || i === 30) ? 26 : 58;
-            stroke = '#a4a4a8';
-            strokeW = 4.2;
+            // 12, 3, 6, 9 frosted silver-glass outer ticks
+            len = (i === 0 || i === 30) ? 26 : 74;
+            stroke = 'url(#lgHourBatonGrad)';
+            strokeW = 4.4;
           } else if (isHour) {
-            // 1, 2, 4, 5, 7, 8, 10, 11 long angled sleek baton
-            const isDiagonal = (i === 10 || i === 20 || i === 40 || i === 50);
-            len = isDiagonal ? 168 : 112;
-            stroke = '#a8a8ad';
-            strokeW = 4.2;
+            // 1, 2, 4, 5, 7, 8, 10, 11 sleek long angled radial batons
+            const isWideDiag = (i === 10 || i === 20 || i === 40 || i === 50);
+            len = isWideDiag ? 174 : 106;
+            stroke = 'url(#lgHourBatonGrad)';
+            strokeW = 4.4;
           } else {
-            // 48 subtle minute ticks along perimeter
-            len = 28;
-            stroke = '#48484c';
-            strokeW = 2.3;
+            // 48 crisp minute ticks hugging the smooth rounded perimeter
+            len = 25;
+            stroke = 'rgba(180, 188, 204, 0.34)';
+            strokeW = 2.2;
           }
 
           const x1 = (cx + cos * distEdge).toFixed(1);
