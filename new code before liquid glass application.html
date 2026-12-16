@@ -1,0 +1,3279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StandBy Mode — IST Bedside Clock & Live Weather</title>
+  <!-- Google Fonts: Bebas Neue & Alex Brush (Classic Reference), Inter (UI & Calendar), Barlow Condensed (Apple StandBy Digital), Fredoka (Apple StandBy Float) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Barlow+Condensed:wght@600;700&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Great+Vibes&family=Inter:wght@300;400;500;600;700&family=Oswald:wght@300;400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* StandBy Mode Digit Colors & Global Clock Scale (Declared on :root only so body[data-theme] never shadows them) */
+      --sb-digital-color: #6ec97a;
+      --sb-float-primary: #ff5644;
+      --sb-float-secondary: #ff857a;
+      --clock-scale: 1;
+    }
+
+    :root, [data-theme="oled-black"] {
+      /* Default Theme: True 100% OLED Pure Black (#000000 everywhere, zero gradient gray) */
+      --bg-primary: #000000;
+      --bg-gradient: none;
+      --clock-condensed-color: rgba(255, 255, 255, 0.42);
+      --clock-script-color: #ffffff;
+      --clock-script-shadow: 0 6px 26px rgba(0, 0, 0, 0.85);
+      --weather-card-bg: rgba(255, 255, 255, 0.045);
+      --weather-card-border: rgba(255, 255, 255, 0.11);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.65);
+      --text-muted: rgba(255, 255, 255, 0.40);
+      --accent-color: #c37bcf;
+      --pill-bg: rgba(255, 255, 255, 0.08);
+      --pill-hover: rgba(255, 255, 255, 0.16);
+      --modal-bg: rgba(12, 12, 16, 0.95);
+      --modal-border: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Theme 2: Exact Reference Image Royal Purple (#9a28b1) */
+    [data-theme="reference-purple"] {
+      --bg-primary: #9a28b1;
+      --bg-gradient: radial-gradient(circle at 50% 50%, #9c28b3 0%, #9a28b1 100%);
+      --clock-condensed-color: #c37bcf;
+      --clock-script-color: #ffffff;
+      --clock-script-shadow: 0 3px 14px rgba(102, 16, 122, 0.35);
+      --weather-card-bg: rgba(255, 255, 255, 0.10);
+      --weather-card-border: rgba(255, 255, 255, 0.20);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.85);
+      --text-muted: rgba(255, 255, 255, 0.62);
+      --accent-color: #ffffff;
+      --pill-bg: rgba(255, 255, 255, 0.15);
+      --pill-hover: rgba(255, 255, 255, 0.25);
+      --modal-bg: rgba(84, 18, 98, 0.96);
+      --modal-border: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Theme 3: Apple StandBy Night Mode Red (Low-lux bedside) */
+    [data-theme="night-red"] {
+      --bg-primary: #000000;
+      --bg-gradient: none;
+      --clock-condensed-color: rgba(255, 59, 48, 0.48);
+      --clock-script-color: #ff3b30;
+      --clock-script-shadow: 0 4px 24px rgba(0, 0, 0, 0.88);
+      --weather-card-bg: rgba(255, 45, 32, 0.05);
+      --weather-card-border: rgba(255, 59, 48, 0.16);
+      --text-primary: #ff453a;
+      --text-secondary: rgba(255, 69, 58, 0.74);
+      --text-muted: rgba(255, 69, 58, 0.46);
+      --accent-color: #ff453a;
+      --pill-bg: rgba(255, 59, 48, 0.11);
+      --pill-hover: rgba(255, 59, 48, 0.22);
+      --modal-bg: rgba(16, 4, 4, 0.96);
+      --modal-border: rgba(255, 69, 58, 0.25);
+    }
+
+    /* Theme 4: Deep Charcoal Midnight */
+    [data-theme="charcoal"] {
+      --bg-primary: #0c0d11;
+      --bg-gradient: radial-gradient(circle at 50% 45%, #161821 0%, #0c0d11 100%);
+      --clock-condensed-color: rgba(226, 232, 240, 0.44);
+      --clock-script-color: #f8fafc;
+      --clock-script-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+      --weather-card-bg: rgba(255, 255, 255, 0.045);
+      --weather-card-border: rgba(255, 255, 255, 0.095);
+      --text-primary: #f8fafc;
+      --text-secondary: rgba(248, 250, 252, 0.70);
+      --text-muted: rgba(248, 250, 252, 0.44);
+      --accent-color: #c084fc;
+      --pill-bg: rgba(255, 255, 255, 0.08);
+      --pill-hover: rgba(255, 255, 255, 0.16);
+      --modal-bg: rgba(20, 22, 30, 0.95);
+      --modal-border: rgba(255, 255, 255, 0.14);
+    }
+
+    /* STRICT DEEP BLACK OLED OVERRIDE WHEN IN STANDBY MODE */
+    body[data-app-mode="standby"] {
+      --bg-primary: #000000 !important;
+      --bg-gradient: none !important;
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.72);
+      --text-muted: rgba(255, 255, 255, 0.45);
+      --pill-bg: rgba(255, 255, 255, 0.09);
+      --pill-hover: rgba(255, 255, 255, 0.18);
+      --weather-card-border: rgba(255, 255, 255, 0.14);
+      background-color: #000000 !important;
+      background-image: none !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-primary);
+      background-image: var(--bg-gradient);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+    }
+
+    /* Hide cursor in idle StandBy mode */
+    body.is-idle {
+      cursor: none !important;
+    }
+    body.is-idle * {
+      cursor: none !important;
+    }
+
+    /* ==========================================================================
+       BACKGROUND MEDIA LAYERS (Separate for Classic Mode & StandBy Mode)
+       ========================================================================== */
+    .bg-media-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+    }
+
+    body[data-app-mode="classic"].has-custom-bg #bgMediaLayer {
+      display: block;
+    }
+
+    body[data-app-mode="standby"].has-standby-bg #sbBgMediaLayer {
+      display: block;
+    }
+
+    .bg-media-layer img,
+    .bg-media-layer video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: none;
+    }
+
+    .bg-media-layer img.is-active,
+    .bg-media-layer video.is-active {
+      display: block;
+    }
+
+    .bg-media-dimmer {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.48) 100%);
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       TOP DISCREET CONTROL BAR (Auto-hides after 3.5s inactivity)
+       ========================================================================== */
+    .standby-top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: auto;
+    }
+
+    body.is-idle .standby-top-bar {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+    }
+
+    .top-left-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .ist-lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .ist-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+    }
+
+    [data-theme="night-red"] .ist-pulse-dot {
+      background-color: #ff453a;
+      box-shadow: 0 0 8px rgba(255, 69, 58, 0.8);
+    }
+
+    body[data-app-mode="standby"] .ist-pulse-dot {
+      background-color: #ff9500;
+      box-shadow: 0 0 8px rgba(255, 149, 0, 0.8);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--pill-hover);
+      color: var(--text-primary);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ctrl-btn.is-highlighted {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .ctrl-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke-width: 2;
+      flex-shrink: 0;
+    }
+
+    /* Mode-specific toolbar visibility */
+    body[data-app-mode="standby"] .classic-only-ctrl {
+      display: none !important;
+    }
+    body[data-app-mode="classic"] .standby-only-ctrl {
+      display: none !important;
+    }
+
+    /* StandBy Style Switcher Segmented Pill */
+    .sb-style-switcher {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 0.18rem;
+      gap: 0.15rem;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .sb-style-btn {
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.62);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .sb-style-btn:hover {
+      color: #ffffff;
+    }
+
+    .sb-style-btn.is-active {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Apple-style Digit Color Picker Bar (Bottom-center discreet pill for Digital & Float) */
+    .sb-color-dock {
+      position: fixed;
+      bottom: 1.35rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: none;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.48rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(20, 20, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      opacity: 1;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    body[data-app-mode="standby"].show-digit-colors .sb-color-dock {
+      display: inline-flex;
+    }
+
+    body.is-idle .sb-color-dock {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+    }
+
+    .sb-color-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.58);
+      margin-right: 0.15rem;
+    }
+
+    .sb-color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      padding: 0;
+    }
+
+    .sb-color-dot:hover {
+      transform: scale(1.15);
+    }
+
+    .sb-color-dot.is-active {
+      border-color: #ffffff;
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.65);
+    }
+
+    /* ==========================================================================
+       MODE 1: CLASSIC STAGE (Original Reference Clock + Compact Weather Widget)
+       ========================================================================== */
+    .standby-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 3.5rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    body[data-app-mode="standby"] #standbyStage {
+      display: none;
+    }
+
+    .standby-grid {
+      width: 100%;
+      max-width: 1320px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      justify-items: center;
+      gap: 2.75rem;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body[data-layout="center"] .standby-grid {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 1.65rem;
+    }
+
+    body.hide-weather .standby-grid {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 0;
+    }
+
+    body.hide-weather .weather-panel {
+      display: none;
+    }
+
+    body.hide-weather .reference-clock-wrapper {
+      --u: clamp(2.85rem, 6.2vw, 6.1rem);
+    }
+
+    .reference-clock-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      --u: clamp(2.6rem, 5.8vw, 5.65rem);
+      padding: calc(var(--u) * 0.45) calc(var(--u) * 0.35);
+    }
+
+    body[data-layout="center"] .reference-clock-wrapper {
+      --u: clamp(2.85rem, 6.2vw, 6.1rem);
+    }
+
+    .clock-monolith {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: scale(var(--clock-scale));
+      transform-origin: center center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ref-time-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      font-family: 'Bebas Neue', 'Oswald', 'Nimbus Sans Narrow', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', Impact, sans-serif;
+      font-weight: 400;
+      font-size: calc(var(--u) * 3.15);
+      line-height: 0.85;
+      letter-spacing: 0.01em;
+      color: var(--clock-condensed-color);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transform: scaleY(1.26);
+      transform-origin: center bottom;
+      transition: color 0.35s ease;
+    }
+
+    .ref-time-colon {
+      display: inline-block;
+      margin: 0 0.02em;
+      transform: translateY(-0.05em);
+    }
+
+    .ref-time-seconds {
+      font-family: 'Bebas Neue', 'Nimbus Sans Narrow', sans-serif;
+      font-size: calc(var(--u) * 0.82);
+      line-height: 1;
+      color: var(--clock-condensed-color);
+      margin-left: calc(var(--u) * 0.14);
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+      display: none;
+    }
+
+    body.show-seconds .ref-time-seconds {
+      display: inline-block;
+    }
+
+    .ref-time-ampm {
+      font-family: 'Bebas Neue', 'Nimbus Sans Narrow', sans-serif;
+      font-size: calc(var(--u) * 0.58);
+      color: var(--clock-condensed-color);
+      margin-left: calc(var(--u) * 0.12);
+      letter-spacing: 0.06em;
+      display: none;
+    }
+
+    body.use-12h .ref-time-ampm {
+      display: inline-block;
+    }
+
+    .ref-weekday-script {
+      position: relative;
+      z-index: 10;
+      font-family: 'Alex Brush', 'Great Vibes', 'Z003', 'URW Chancery L', 'Apple Chancery', 'Brush Script MT', cursive;
+      font-style: italic;
+      font-weight: 400;
+      font-size: calc(var(--u) * 2.02);
+      line-height: 0.72;
+      color: var(--clock-script-color);
+      text-shadow: var(--clock-script-shadow);
+      margin-top: calc(var(--u) * -0.58);
+      margin-bottom: calc(var(--u) * -0.14);
+      white-space: nowrap;
+      text-align: center;
+      pointer-events: none;
+      transform: rotate(-1.5deg) translateX(-0.01em);
+      transition: color 0.35s ease;
+    }
+
+    .ref-date-row {
+      position: relative;
+      z-index: 2;
+      font-family: 'Bebas Neue', 'Oswald', 'Nimbus Sans Narrow', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', Impact, sans-serif;
+      font-weight: 400;
+      font-size: calc(var(--u) * 0.85);
+      line-height: 1;
+      letter-spacing: 0.025em;
+      color: var(--clock-condensed-color);
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-align: center;
+      margin-top: calc(var(--u) * 0.18);
+      transform: scaleY(1.32);
+      transform-origin: center top;
+      transition: color 0.35s ease;
+    }
+
+    /* Compact Live Weather Widget */
+    .weather-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 1rem 1.15rem;
+      border-radius: 20px;
+      background: var(--weather-card-bg);
+      border: 1px solid var(--weather-card-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: background 0.35s ease, border-color 0.35s ease, transform 0.3s ease;
+      width: 248px;
+      max-width: 248px;
+      margin: 0 auto;
+    }
+
+    body[data-layout="center"] .weather-panel {
+      width: 256px;
+      max-width: 256px;
+      padding: 0.9rem 1.1rem;
+      border-radius: 18px;
+    }
+
+    .weather-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    body[data-layout="center"] .weather-header {
+      margin-bottom: 0.45rem;
+    }
+
+    .city-button {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      padding: 0.1rem 0;
+      min-width: 0;
+    }
+
+    .city-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+    }
+
+    .city-name-row svg {
+      width: 13px;
+      height: 13px;
+      opacity: 0.65;
+      flex-shrink: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .city-button:hover .city-name-row svg {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+
+    .city-region-sub {
+      font-size: 0.68rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 0.08rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+    }
+
+    .weather-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.18rem 0.48rem;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--text-secondary);
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .weather-status-pill:hover {
+      background: var(--pill-hover);
+      color: var(--text-primary);
+    }
+
+    .weather-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 0.15rem 0 0.75rem 0;
+    }
+
+    body[data-layout="center"] .weather-main-row {
+      margin: 0.1rem 0 0.6rem 0;
+    }
+
+    .temp-condition-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .current-temp {
+      font-size: 2.15rem;
+      font-weight: 300;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    body[data-layout="center"] .current-temp {
+      font-size: 1.95rem;
+    }
+
+    .condition-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .weather-icon-stage {
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    body[data-layout="center"] .weather-icon-stage {
+      width: 42px;
+      height: 42px;
+    }
+
+    .weather-icon-stage svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28));
+    }
+
+    .weather-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--weather-card-border);
+    }
+
+    body[data-layout="center"] .weather-metrics-grid {
+      padding-top: 0.55rem;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.14rem;
+    }
+
+    .metric-label {
+      display: flex;
+      align-items: center;
+      gap: 0.22rem;
+      font-size: 0.56rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .metric-label svg {
+      width: 9px;
+      height: 9px;
+      opacity: 0.8;
+      flex-shrink: 0;
+    }
+
+    .metric-value {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       MODE 2: APPLE STANDBY MODE STAGE (4 EXACT MIRRORED REFERENCE CLOCKS)
+       ========================================================================== */
+    .apple-standby-stage {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 2;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    body[data-app-mode="standby"] .apple-standby-stage {
+      display: flex;
+    }
+
+    .sb-clock-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sb-clock-view.is-active {
+      display: flex;
+    }
+
+    /* --- STYLE 1: WIDE ANALOG CLOCK (Apple Liquid Glass StandBy Precision) --- */
+    .sb-analog-container {
+      width: min(94vw, 1320px);
+      aspect-ratio: 2 / 1;
+      max-height: 84vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: clamp(28px, 5.5vw, 72px);
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.032) 0%, rgba(0, 0, 0, 0) 58%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        inset 0 0 28px rgba(255, 255, 255, 0.02),
+        0 20px 60px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      position: relative;
+      transform: scale(var(--clock-scale));
+      transform-origin: center center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.has-standby-bg .sb-analog-container {
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(10px) saturate(135%);
+      -webkit-backdrop-filter: blur(10px) saturate(135%);
+    }
+
+    #sbAnalogSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* --- STYLE 2: CIRCULAR ANALOG CLOCK + MONTHLY CALENDAR (Mirrors Image 2) --- */
+    .sb-calendar-layout {
+      width: min(92vw, 1080px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: clamp(1.5rem, 5vw, 5.5rem);
+      transform: scale(var(--clock-scale));
+      transform-origin: center center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sb-round-clock-box {
+      width: clamp(220px, 38vw, 430px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #sbRoundClockSvg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .sb-calendar-box {
+      width: clamp(230px, 39vw, 430px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    }
+
+    .sb-cal-month {
+      font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ff3b30;
+      margin-bottom: clamp(0.7rem, 1.4vw, 1.25rem);
+      padding-left: 0.35rem;
+    }
+
+    .sb-cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      margin-bottom: clamp(0.45rem, 1vw, 0.85rem);
+    }
+
+    .sb-cal-weekday {
+      font-size: clamp(0.82rem, 1.55vw, 1.25rem);
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .sb-cal-weekday.is-weekend {
+      color: #7c7c80;
+    }
+
+    .sb-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      row-gap: clamp(0.42rem, 1.1vw, 0.95rem);
+      text-align: center;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .sb-cal-day {
+      width: clamp(1.9rem, 3.6vw, 3.1rem);
+      height: clamp(1.9rem, 3.6vw, 3.1rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: clamp(0.92rem, 1.75vw, 1.45rem);
+      font-weight: 600;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sb-cal-day.is-weekend {
+      color: #7c7c80;
+    }
+
+    .sb-cal-day.is-today {
+      background-color: #ff3b30;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+
+    /* --- STYLE 3: TALL BOLD DIGITAL + TOP-RIGHT DATE/TEMP (Mirrors Image 3) --- */
+    .sb-digital-layout {
+      width: min(92vw, 1220px);
+      height: min(76vh, 620px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1.5rem, 4.5vw, 4.5rem);
+      transform: scale(var(--clock-scale));
+      transform-origin: center center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sb-digital-time-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.45rem, 1.4vw, 1.35rem);
+      height: clamp(10.5rem, 28vw, 25rem);
+      color: var(--sb-digital-color);
+      white-space: nowrap;
+      transition: color 0.25s ease;
+    }
+
+    .sb-digital-glyph-svg {
+      height: 100%;
+      width: auto;
+      display: block;
+      fill: currentColor;
+    }
+
+    .sb-digital-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      align-self: flex-start;
+      padding-top: clamp(1.2rem, 5vh, 4.5rem);
+      min-width: clamp(95px, 14vw, 180px);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    }
+
+    .sb-digital-date-line {
+      font-size: clamp(1.25rem, 2.7vw, 2.35rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.18;
+      white-space: nowrap;
+    }
+
+    .sb-digital-day-abbr {
+      color: #6ec97a;
+      margin-right: 0.22em;
+    }
+
+    .sb-digital-day-num {
+      color: #ffffff;
+    }
+
+    .sb-digital-temp-line {
+      font-size: clamp(1.35rem, 2.9vw, 2.5rem);
+      font-weight: 500;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-top: 0.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* --- STYLE 4: FLOAT OVERLAPPING BUBBLE DIGITS (Mirrors Image 4) --- */
+    .sb-float-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sb-float-clock {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 700;
+      font-size: clamp(7.2rem, 29vw, 30rem);
+      line-height: 0.85;
+      white-space: nowrap;
+      isolation: isolate;
+      transform: scale(var(--clock-scale));
+      transform-origin: center center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sb-float-digit {
+      display: inline-block;
+      position: relative;
+      mix-blend-mode: screen;
+      transition: color 0.25s ease;
+    }
+
+    .sb-float-d1 {
+      color: var(--sb-float-primary);
+      transform: rotate(-4deg) translateY(0.01em);
+      margin-right: -0.11em;
+      z-index: 1;
+    }
+
+    .sb-float-d2 {
+      color: var(--sb-float-secondary);
+      transform: rotate(2.5deg) translateY(-0.01em);
+      margin-right: -0.04em;
+      z-index: 2;
+    }
+
+    .sb-float-d3 {
+      color: var(--sb-float-primary);
+      transform: rotate(-2.5deg) translateY(0.01em);
+      margin-left: -0.04em;
+      margin-right: -0.08em;
+      z-index: 2;
+    }
+
+    .sb-float-d4 {
+      color: var(--sb-float-secondary);
+      transform: rotate(2deg) translateY(-0.01em);
+      z-index: 1;
+    }
+
+    .sb-float-colon {
+      position: relative;
+      z-index: 10;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.16em;
+      margin: 0 -0.03em;
+    }
+
+    .sb-float-dot {
+      width: 0.22em;
+      height: 0.22em;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #e5e7eb 55%, #9ca3af 100%);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ==========================================================================
+       3. LOCATION & DISPLAY SETTINGS MODAL
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      border-radius: 24px;
+      padding: 1.65rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .modal-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .modal-close-btn:hover {
+      background: var(--pill-hover);
+      color: var(--text-primary);
+    }
+
+    .modal-section-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .search-input-group {
+      position: relative;
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .city-search-input {
+      flex: 1;
+      padding: 0.72rem 1rem;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      user-select: text;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .city-search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .city-search-input:focus {
+      border-color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .search-submit-btn {
+      padding: 0 1.1rem;
+      border-radius: 14px;
+      background: var(--text-primary);
+      color: #000000;
+      border: none;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .search-submit-btn:hover {
+      opacity: 0.9;
+    }
+
+    .search-results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 1.25rem;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .search-result-item:hover {
+      background: var(--pill-hover);
+      border-color: var(--weather-card-border);
+    }
+
+    .preset-cities-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .preset-chip {
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .preset-chip:hover, .preset-chip.is-active {
+      background: var(--pill-hover);
+      color: var(--text-primary);
+      border-color: var(--text-secondary);
+    }
+
+    .settings-divider {
+      height: 1px;
+      background: var(--weather-card-border);
+      margin: 1.15rem 0;
+    }
+
+    .settings-select {
+      width: 100%;
+      padding: 0.72rem 0.95rem;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      cursor: pointer;
+      margin-bottom: 0.35rem;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .settings-select option {
+      background: #141418;
+      color: #ffffff;
+    }
+
+    .settings-select:focus {
+      border-color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .scale-control-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .scale-step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+
+    .scale-step-btn:hover {
+      background: var(--pill-hover);
+    }
+
+    .scale-slider {
+      flex: 1;
+      accent-color: #ffffff;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .scale-value-badge {
+      min-width: 48px;
+      text-align: right;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scale-reset-btn {
+      padding: 0.34rem 0.68rem;
+      border-radius: 9px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .scale-reset-btn:hover {
+      background: var(--pill-hover);
+      color: var(--text-primary);
+    }
+
+    .widget-pos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .theme-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .theme-option-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.62rem 0.85rem;
+      border-radius: 12px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-option-btn.is-active {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+      background: var(--pill-hover);
+    }
+
+    .theme-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      background: var(--pill-bg);
+      border: 1px solid var(--weather-card-border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-switch.is-on {
+      background: #34d399;
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch.is-on .toggle-knob {
+      transform: translateX(18px);
+    }
+
+    .ist-guarantee-note {
+      margin-top: 1rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--weather-card-border);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE ADJUSTMENTS (Desktop, Tablet, Mobile Landscape & Portrait)
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .standby-top-bar {
+        padding: 0.75rem 1.1rem;
+      }
+      .standby-stage {
+        padding: 3.4rem 1.25rem 1.25rem 1.25rem;
+        overflow-y: auto;
+      }
+      body[data-layout="split"]:not(.hide-weather) .standby-grid {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        justify-items: center;
+        gap: clamp(0.85rem, 3vw, 2rem);
+      }
+      body[data-layout="split"]:not(.hide-weather) .reference-clock-wrapper {
+        --u: clamp(1.45rem, 5.2vw, 3.6rem);
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.2);
+      }
+      body[data-layout="center"] .reference-clock-wrapper,
+      body.hide-weather .reference-clock-wrapper {
+        --u: clamp(2.2rem, 10.5vw, 4.4rem);
+      }
+      .weather-panel {
+        width: clamp(160px, 28vw, 232px);
+        max-width: clamp(160px, 28vw, 232px);
+        padding: 0.8rem 0.95rem;
+      }
+      body[data-layout="center"] .weather-panel {
+        width: 240px;
+        max-width: 240px;
+      }
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
+      .standby-top-bar {
+        padding: 0.55rem 0.95rem;
+      }
+      .ctrl-btn span.btn-label {
+        display: none;
+      }
+      .standby-stage {
+        padding: 2.2rem 1.5rem 0.85rem 1.5rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .standby-grid {
+        grid-template-columns: 1fr auto;
+        gap: clamp(1.25rem, 4vw, 2.5rem);
+      }
+      body[data-layout="split"]:not(.hide-weather) .reference-clock-wrapper {
+        --u: clamp(1.65rem, 9.5vh, 3.3rem);
+      }
+      body[data-layout="center"] .reference-clock-wrapper,
+      body.hide-weather .reference-clock-wrapper {
+        --u: clamp(1.85rem, 11vh, 3.8rem);
+      }
+      .weather-panel {
+        width: 205px;
+        max-width: 205px;
+        padding: 0.7rem 0.85rem;
+      }
+      .sb-round-clock-box {
+        width: clamp(170px, 68vh, 310px);
+      }
+      .sb-calendar-box {
+        width: clamp(185px, 70vh, 330px);
+      }
+      .sb-digital-time-wrap {
+        height: clamp(6.5rem, 60vh, 16rem);
+      }
+      .sb-float-clock {
+        font-size: clamp(6rem, 64vh, 18rem);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .sb-calendar-layout {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      .sb-digital-layout {
+        gap: 1.1rem;
+      }
+      .sb-digital-time-wrap {
+        height: clamp(6.2rem, 24vw, 10.5rem);
+      }
+      .sb-float-clock {
+        font-size: clamp(5.4rem, 26vw, 11rem);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .standby-top-bar {
+        padding: 0.65rem 0.75rem;
+      }
+      .ist-lock-badge {
+        font-size: 0.6rem;
+        padding: 0.28rem 0.55rem;
+      }
+      .ctrl-btn {
+        padding: 0.36rem 0.54rem;
+      }
+      .ctrl-btn span.btn-label {
+        display: none;
+      }
+      .sb-style-btn {
+        padding: 0.25rem 0.52rem;
+        font-size: 0.66rem;
+      }
+      .standby-stage {
+        padding: 3.2rem 0.65rem 1rem 0.65rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .standby-grid {
+        grid-template-columns: 1fr auto;
+        gap: 0.6rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .reference-clock-wrapper {
+        --u: clamp(1.18rem, 4.9vw, 1.85rem);
+        padding: calc(var(--u) * 0.25) calc(var(--u) * 0.1);
+      }
+      body[data-layout="center"] .reference-clock-wrapper,
+      body.hide-weather .reference-clock-wrapper {
+        --u: clamp(2.05rem, 12.5vw, 3.25rem);
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-panel {
+        width: 148px;
+        max-width: 148px;
+        padding: 0.65rem 0.72rem;
+        border-radius: 16px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .city-name-row {
+        font-size: 0.76rem;
+        max-width: 92px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .city-region-sub {
+        font-size: 0.58rem;
+        max-width: 92px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-status-pill {
+        font-size: 0.52rem;
+        padding: 0.14rem 0.36rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-main-row {
+        gap: 0.4rem;
+        margin: 0.1rem 0 0.5rem 0;
+      }
+      body[data-layout="split"]:not(.hide-weather) .current-temp {
+        font-size: 1.55rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .condition-label {
+        font-size: 0.66rem;
+        margin-top: 0.15rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-icon-stage {
+        width: 32px;
+        height: 32px;
+      }
+      body[data-layout="split"]:not(.hide-weather) .weather-metrics-grid {
+        gap: 0.28rem;
+        padding-top: 0.45rem;
+      }
+      body[data-layout="split"]:not(.hide-weather) .metric-label {
+        font-size: 0.46rem;
+        letter-spacing: 0.02em;
+      }
+      body[data-layout="split"]:not(.hide-weather) .metric-label svg {
+        display: none;
+      }
+      body[data-layout="split"]:not(.hide-weather) .metric-value {
+        font-size: 0.64rem;
+      }
+    }
+  </style>
+</head>
+<body data-theme="oled-black" data-layout="split" data-app-mode="classic">
+
+  <!-- Custom Uploaded Background Video / Image Layer (Classic Mode) -->
+  <div class="bg-media-layer" id="bgMediaLayer" aria-hidden="true">
+    <img id="bgImageEl" alt="" />
+    <video id="bgVideoEl" autoplay loop muted playsinline></video>
+    <div class="bg-media-dimmer"></div>
+  </div>
+
+  <!-- Custom Uploaded Background Image Layer (StandBy Mode — Image Only on Deep Black OLED) -->
+  <div class="bg-media-layer" id="sbBgMediaLayer" aria-hidden="true">
+    <img id="sbBgImageEl" alt="" />
+    <div class="bg-media-dimmer"></div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="bgUploadInput" accept="image/*,video/*" style="display: none;" />
+  <input type="file" id="sbBgUploadInput" accept="image/*" style="display: none;" />
+
+  <!-- Discreet Top Bar (Auto-hides after 3.5 seconds of inactivity) -->
+  <header class="standby-top-bar" id="topBar">
+    <div class="top-left-group">
+      <div class="ist-lock-badge" id="timezoneBadge" title="Active Clock Timezone (Change in Settings)">
+        <span class="ist-pulse-dot"></span>
+        <span id="timezoneBadgeText">India • Asia/Kolkata</span>
+      </div>
+
+      <!-- Primary Clock Mode Switcher: Classic Mode <-> StandBy Mode -->
+      <button type="button" class="ctrl-btn is-highlighted" id="appModeToggleBtn" title="Switch between Classic Clock and Apple StandBy Mode (Shortcut: M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span id="appModeToggleLabel">StandBy Mode</span>
+      </button>
+    </div>
+
+    <div class="controls-group">
+      <!-- STANDBY MODE CONTROLS -->
+      <div class="sb-style-switcher standby-only-ctrl" role="tablist" aria-label="StandBy Clock Styles">
+        <button type="button" class="sb-style-btn is-active" data-sb-style="analog" title="Wide Analog Clock (Shortcut: 1)">Analog</button>
+        <button type="button" class="sb-style-btn" data-sb-style="calendar" title="Analog Clock + Calendar (Shortcut: 2)">Calendar</button>
+        <button type="button" class="sb-style-btn" data-sb-style="digital" title="Bold Digital Clock (Shortcut: 3)">Digital</button>
+        <button type="button" class="sb-style-btn" data-sb-style="float" title="Float Bubble Clock (Shortcut: 4)">Float</button>
+      </div>
+
+      <button type="button" class="ctrl-btn standby-only-ctrl" id="sbUploadImgBtn" title="Upload Custom Image Background for StandBy Mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span class="btn-label">Upload Image</span>
+      </button>
+
+      <button type="button" class="ctrl-btn standby-only-ctrl" id="sbClearImgBtn" title="Return to Deep Black OLED Background" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span class="btn-label">Clear BG</span>
+      </button>
+
+      <!-- CLASSIC MODE CONTROLS -->
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="themeCycleBtn" title="Switch Theme (Shortcut: T)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+        </svg>
+        <span class="btn-label" id="themeBtnLabel">OLED Black</span>
+      </button>
+
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="uploadBgBtn" title="Upload Custom Background Video or Image (Shortcut: B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span class="btn-label" id="uploadBgBtnLabel">Upload BG</span>
+      </button>
+
+      <button type="button" class="ctrl-btn classic-only-ctrl" id="clearBgBtn" title="Remove Custom Background Media" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span class="btn-label">Clear BG</span>
+      </button>
+
+      <button type="button" class="ctrl-btn" id="openSettingsBtn" title="Open Settings: Timezone, Clock Scale, Weather & Widget Layout (Shortcut: S)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span class="btn-label">Settings</span>
+      </button>
+
+      <button type="button" class="ctrl-btn" id="fullscreenBtn" title="Toggle Full-Screen Mode (Shortcut: F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" id="fullscreenIcon">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+        <span class="btn-label" id="fullscreenBtnLabel">Full Screen</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MODE 1: CLASSIC REFERENCE CLOCK + WEATHER WIDGET STAGE
+       ======================================================================== -->
+  <main class="standby-stage" id="standbyStage">
+    <div class="standby-grid">
+
+      <section class="reference-clock-wrapper" aria-label="Indian Standard Time Clock and Date">
+        <div class="clock-monolith">
+          <div class="ref-time-row">
+            <span id="clockHours">18</span><span class="ref-time-colon">:</span><span id="clockMinutes">26</span>
+            <span class="ref-time-seconds" id="clockSeconds">:00</span>
+            <span class="ref-time-ampm" id="clockAmPm">PM</span>
+          </div>
+          <div class="ref-weekday-script" id="clockWeekday">Tuesday</div>
+          <div class="ref-date-row" id="clockFullDate">15 TH DECEMBER 2026</div>
+        </div>
+      </section>
+
+      <aside class="weather-panel" aria-label="Live Weather Information">
+        <div class="weather-header">
+          <button type="button" class="city-button" id="cityTriggerBtn" title="Click to change weather city">
+            <div class="city-name-row">
+              <span id="weatherCityName">Pimpri-Chinchwad</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+            <span class="city-region-sub" id="weatherRegionSub">Maharashtra, India</span>
+          </button>
+
+          <button type="button" class="weather-status-pill" id="refreshWeatherBtn" title="Click to refresh live weather now">
+            <span id="weatherUpdatedText">Live</span>
+          </button>
+        </div>
+
+        <div class="weather-main-row">
+          <div class="temp-condition-group">
+            <div class="current-temp" id="weatherTemp">24°C</div>
+            <div class="condition-label" id="weatherCondition">Clear Sky</div>
+          </div>
+
+          <div class="weather-icon-stage" id="weatherIconContainer" aria-hidden="true"></div>
+        </div>
+
+        <div class="weather-metrics-grid">
+          <div class="metric-item">
+            <span class="metric-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+              </svg>
+              Feels Like
+            </span>
+            <span class="metric-value" id="weatherFeelsLike">25°C</span>
+          </div>
+
+          <div class="metric-item">
+            <span class="metric-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+              Humidity
+            </span>
+            <span class="metric-value" id="weatherHumidity">54%</span>
+          </div>
+
+          <div class="metric-item">
+            <span class="metric-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
+              </svg>
+              Wind
+            </span>
+            <span class="metric-value" id="weatherWind">11 km/h</span>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       MODE 2: APPLE STANDBY MODE STAGE (DEEP BLACK OLED + 4 REFERENCE CLOCKS)
+       ======================================================================== -->
+  <section class="apple-standby-stage" id="appleStandbyStage" aria-label="Apple StandBy Mode Display">
+
+    <!-- STYLE 1: WIDE ANALOG CLOCK (Exact mirror of Image 1, Alarm Removed) -->
+    <div class="sb-clock-view is-active" id="sbViewAnalog">
+      <div class="sb-analog-container">
+        <svg id="sbAnalogSvg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Apple Liquid Glass Specular Gradients -->
+            <linearGradient id="lgNumeralGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+              <stop offset="48%" stop-color="#f2f6fc" stop-opacity="0.96" />
+              <stop offset="56%" stop-color="#d8e0ec" stop-opacity="0.90" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.98" />
+            </linearGradient>
+
+            <linearGradient id="lgHandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#dce4f0" />
+              <stop offset="35%" stop-color="#ffffff" />
+              <stop offset="70%" stop-color="#f5f8fd" />
+              <stop offset="100%" stop-color="#cfd8e6" />
+            </linearGradient>
+
+            <linearGradient id="lgSecondGrad" gradientUnits="userSpaceOnUse" x1="500" y1="34" x2="500" y2="288">
+              <stop offset="0%" stop-color="#ffb340" />
+              <stop offset="55%" stop-color="#ff9500" />
+              <stop offset="100%" stop-color="#e87a00" />
+            </linearGradient>
+
+            <linearGradient id="lgHourBatonGrad" gradientUnits="userSpaceOnUse" x1="500" y1="30" x2="500" y2="470">
+              <stop offset="0%" stop-color="#dce0e8" stop-opacity="0.92" />
+              <stop offset="50%" stop-color="#b8bcc6" stop-opacity="0.84" />
+              <stop offset="100%" stop-color="#d4d8e0" stop-opacity="0.88" />
+            </linearGradient>
+
+            <filter id="lgHandShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.72" />
+            </filter>
+
+            <filter id="lgSecondShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#ff9500" flood-opacity="0.32" />
+            </filter>
+
+            <filter id="lgNumeralGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
+          </defs>
+
+          <!-- Subtle Liquid Glass Inner Edge Highlight -->
+          <rect x="14" y="14" width="972" height="472" rx="76" ry="76" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.2" />
+
+          <!-- Smooth Rounded-Rectangle Perimeter Radial Ticks (Generated via exact corner-arc raycast) -->
+          <g id="sbAnalogTicksGroup"></g>
+
+          <!-- Wide Geometric Liquid Glass Cardinal Numerals 12, 3, 6, 9 -->
+          <g fill="url(#lgNumeralGrad)" stroke="rgba(255,255,255,0.28)" stroke-width="0.6" filter="url(#lgNumeralGlow)" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central">
+            <text x="500" y="108" font-size="60" transform="translate(500,108) scale(1.24, 0.94) translate(-500,-108)">12</text>
+            <text x="808" y="250" font-size="60" transform="translate(808,250) scale(1.24, 0.94) translate(-808,-250)">3</text>
+            <text x="500" y="392" font-size="60" transform="translate(500,392) scale(1.24, 0.94) translate(-500,-392)">6</text>
+            <text x="192" y="250" font-size="60" transform="translate(192,250) scale(1.24, 0.94) translate(-192,-250)">9</text>
+          </g>
+
+          <!-- Right-Side Date Complication (WED 19 style — NO left-side alarm) -->
+          <text x="702" y="251" text-anchor="middle" dominant-baseline="central" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="25" font-weight="600" letter-spacing="0.6">
+            <tspan id="sbAnalogDayAbbr" fill="#ff453a">TUE</tspan><tspan id="sbAnalogDayNum" fill="#ffffff" dx="7">15</tspan>
+          </text>
+
+          <!-- Hour Hand (Sculpted Liquid Glass white capsule with narrow stem) -->
+          <g id="sbAnalogHourHand" transform="rotate(0 500 250)" filter="url(#lgHandShadow)">
+            <line x1="500" y1="250" x2="500" y2="214" stroke="#e5ebf5" stroke-width="5.5" stroke-linecap="round" />
+            <rect x="492.5" y="138" width="15" height="84" rx="7.5" fill="url(#lgHandGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="0.9" />
+          </g>
+
+          <!-- Minute Hand (Longer sculpted Liquid Glass white capsule with narrow stem) -->
+          <g id="sbAnalogMinuteHand" transform="rotate(0 500 250)" filter="url(#lgHandShadow)">
+            <line x1="500" y1="250" x2="500" y2="210" stroke="#e5ebf5" stroke-width="5.5" stroke-linecap="round" />
+            <rect x="493" y="54" width="14" height="164" rx="7" fill="url(#lgHandGrad)" stroke="rgba(255,255,255,0.72)" stroke-width="0.9" />
+          </g>
+
+          <!-- Orange Liquid Glass Sweep Second Hand + Layered Precision Center Hub -->
+          <g id="sbAnalogSecondHand" transform="rotate(0 500 250)" filter="url(#lgSecondShadow)">
+            <rect x="498.3" y="34" width="3.4" height="254" rx="1.7" fill="url(#lgSecondGrad)" />
+            <circle cx="500" cy="250" r="9.5" fill="#111114" stroke="rgba(255,255,255,0.88)" stroke-width="2.2" />
+            <circle cx="500" cy="250" r="6.2" fill="#000000" stroke="#ff9500" stroke-width="3" />
+            <circle cx="500" cy="250" r="2.2" fill="#000000" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- STYLE 2: CIRCULAR ANALOG CLOCK + MONTHLY CALENDAR (Exact mirror of Image 2) -->
+    <div class="sb-clock-view" id="sbViewCalendar">
+      <div class="sb-calendar-layout">
+        <!-- Left Circular Analog Clock -->
+        <div class="sb-round-clock-box">
+          <svg id="sbRoundClockSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+            <g id="sbRoundTicksGroup"></g>
+            <g id="sbRoundNumeralsGroup"></g>
+
+            <!-- Hour Hand -->
+            <g id="sbRoundHourHand" transform="rotate(0 200 200)">
+              <line x1="200" y1="200" x2="200" y2="178" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+              <line x1="200" y1="181" x2="200" y2="114" stroke="#ffffff" stroke-width="11" stroke-linecap="round" />
+            </g>
+
+            <!-- Minute Hand -->
+            <g id="sbRoundMinuteHand" transform="rotate(0 200 200)">
+              <line x1="200" y1="200" x2="200" y2="175" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+              <line x1="200" y1="178" x2="200" y2="54" stroke="#ffffff" stroke-width="10.5" stroke-linecap="round" />
+            </g>
+
+            <!-- Orange Second Hand + Hub -->
+            <g id="sbRoundSecondHand" transform="rotate(0 200 200)">
+              <line x1="200" y1="230" x2="200" y2="26" stroke="#ff9500" stroke-width="2.6" stroke-linecap="round" />
+              <circle cx="200" cy="200" r="8" fill="#000000" stroke="#ffffff" stroke-width="2.2" />
+              <circle cx="200" cy="200" r="5" fill="#000000" stroke="#ff9500" stroke-width="2.8" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Right Monthly Calendar -->
+        <div class="sb-calendar-box">
+          <div class="sb-cal-month" id="sbCalMonthTitle">DECEMBER</div>
+          <div class="sb-cal-weekdays">
+            <span class="sb-cal-weekday is-weekend">S</span>
+            <span class="sb-cal-weekday">M</span>
+            <span class="sb-cal-weekday">T</span>
+            <span class="sb-cal-weekday">W</span>
+            <span class="sb-cal-weekday">T</span>
+            <span class="sb-cal-weekday">F</span>
+            <span class="sb-cal-weekday is-weekend">S</span>
+          </div>
+          <div class="sb-cal-grid" id="sbCalDaysGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STYLE 3: TALL BOLD DIGITAL + TOP-RIGHT DATE & TEMP (Exact mirror of Image 3, Alarm Removed) -->
+    <div class="sb-clock-view" id="sbViewDigital">
+      <div class="sb-digital-layout">
+        <div class="sb-digital-time-wrap" id="sbDigitalGlyphsWrap" aria-label="Digital StandBy Time"></div>
+
+        <div class="sb-digital-side">
+          <div class="sb-digital-date-line">
+            <span class="sb-digital-day-abbr" id="sbDigitalDayAbbr">TUE</span><span class="sb-digital-day-num" id="sbDigitalDayNum">15</span>
+          </div>
+          <div class="sb-digital-temp-line" id="sbDigitalTemp">24°</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STYLE 4: FLOAT OVERLAPPING BUBBLE DIGITS (Exact mirror of Image 4) -->
+    <div class="sb-clock-view" id="sbViewFloat">
+      <div class="sb-float-stage">
+        <div class="sb-float-clock" aria-label="Float StandBy Time">
+          <span class="sb-float-digit sb-float-d1" id="sbFloatD1">2</span>
+          <span class="sb-float-digit sb-float-d2" id="sbFloatD2">0</span>
+          <span class="sb-float-colon" aria-hidden="true">
+            <span class="sb-float-dot"></span>
+            <span class="sb-float-dot"></span>
+          </span>
+          <span class="sb-float-digit sb-float-d3" id="sbFloatD3">1</span>
+          <span class="sb-float-digit sb-float-d4" id="sbFloatD4">2</span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Apple-Style Digit Color Switcher Dock (Appears for Digital & Float Styles Only) -->
+  <div class="sb-color-dock" id="sbColorDock" aria-label="Clock Digit Color Picker">
+    <span class="sb-color-label">Digit Color</span>
+    <div id="sbColorSwatchesContainer" style="display: inline-flex; align-items: center; gap: 0.48rem;"></div>
+  </div>
+
+  <!-- Discreet Settings & Worldwide Weather City Selector Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Settings</h2>
+        <button type="button" class="modal-close-btn" id="closeSettingsBtn" aria-label="Close settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 1. Clock Timezone (Country Selection) -->
+      <span class="modal-section-label">Clock Timezone (Select Country)</span>
+      <select class="settings-select" id="countryTimezoneSelect" aria-label="Select country timezone for clock"></select>
+
+      <div class="settings-divider"></div>
+
+      <!-- 2. Clock Size Scaling -->
+      <span class="modal-section-label">Clock Size Scale</span>
+      <div class="scale-control-row">
+        <button type="button" class="scale-step-btn" id="clockScaleDecBtn" aria-label="Decrease clock size">−</button>
+        <input type="range" class="scale-slider" id="clockScaleSlider" min="60" max="145" step="5" value="100" aria-label="Clock size percentage" />
+        <button type="button" class="scale-step-btn" id="clockScaleIncBtn" aria-label="Increase clock size">+</button>
+        <span class="scale-value-badge" id="clockScaleValue">100%</span>
+        <button type="button" class="scale-reset-btn" id="clockScaleResetBtn">Reset</button>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <!-- 3. Weather Widget Placement & Visibility (Classic Mode) -->
+      <div class="classic-only-ctrl">
+        <span class="modal-section-label">Weather Widget Position</span>
+        <div class="widget-pos-grid">
+          <button type="button" class="theme-option-btn is-active" id="widgetPosSplitBtn" data-widget-pos="split" style="justify-content: center;">
+            <span>Side by Side (Split)</span>
+          </button>
+          <button type="button" class="theme-option-btn" id="widgetPosCenterBtn" data-widget-pos="center" style="justify-content: center;">
+            <span>Below Clock (Center)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Weather Widget Location -->
+      <span class="modal-section-label">Weather Widget Location (Worldwide)</span>
+      <form class="search-input-group" id="citySearchForm">
+        <input
+          type="text"
+          class="city-search-input"
+          id="citySearchInput"
+          placeholder="Search city (e.g., Tokyo, London, Mumbai, New York)..."
+          autocomplete="off"
+        />
+        <button type="submit" class="search-submit-btn" id="citySearchSubmitBtn">Search</button>
+      </form>
+
+      <div class="search-results-list" id="searchResultsList"></div>
+
+      <!-- Quick World City Presets -->
+      <span class="modal-section-label">Quick Select Regions</span>
+      <div class="preset-cities-grid" id="presetCitiesGrid"></div>
+
+      <div class="settings-divider"></div>
+
+      <!-- Custom Video/Image Background Upload (Classic Mode) -->
+      <div class="classic-only-ctrl">
+        <span class="modal-section-label">Custom Video or Image Background</span>
+        <div style="display: flex; gap: 0.55rem; margin-bottom: 1.15rem;">
+          <button type="button" class="theme-option-btn" id="modalUploadBgBtn" style="flex: 1; justify-content: center;">
+            <span>Upload Video / Image</span>
+          </button>
+          <button type="button" class="theme-option-btn" id="modalClearBgBtn" style="justify-content: center; display: none;">
+            <span>Reset to Theme</span>
+          </button>
+        </div>
+
+        <!-- Display Theme Selector -->
+        <span class="modal-section-label">Classic Display Theme</span>
+        <div class="theme-selector-grid" id="themeSelectorGrid">
+          <button type="button" class="theme-option-btn is-active" data-theme-choice="oled-black">
+            <span class="theme-swatch" style="background: #000000;"></span>
+            <span>OLED Pure Black</span>
+          </button>
+          <button type="button" class="theme-option-btn" data-theme-choice="reference-purple">
+            <span class="theme-swatch" style="background: #9a28b1;"></span>
+            <span>Reference Purple</span>
+          </button>
+          <button type="button" class="theme-option-btn" data-theme-choice="night-red">
+            <span class="theme-swatch" style="background: #3b0404; border-color: #ff3b30;"></span>
+            <span>StandBy Night Red</span>
+          </button>
+          <button type="button" class="theme-option-btn" data-theme-choice="charcoal">
+            <span class="theme-swatch" style="background: #171922;"></span>
+            <span>Deep Charcoal</span>
+          </button>
+        </div>
+        <div class="settings-divider"></div>
+      </div>
+
+      <!-- Optional Clock Customizations -->
+      <span class="modal-section-label">Clock & Widget Display Options</span>
+      <div class="toggle-row classic-only-ctrl">
+        <span>Show Weather Widget</span>
+        <button type="button" class="toggle-switch is-on" id="toggleWeatherVisModalBtn" aria-pressed="true">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+      <div class="toggle-row classic-only-ctrl">
+        <span>Show Live Seconds Indicator (:SS)</span>
+        <button type="button" class="toggle-switch" id="toggleSecondsBtn" aria-pressed="false">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+      <div class="toggle-row">
+        <span>24-Hour Format (Applies to Digital Clocks)</span>
+        <button type="button" class="toggle-switch is-on" id="toggle24hBtn" aria-pressed="true">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+
+      <div class="ist-guarantee-note">
+        <strong>Independent Timezone & Weather:</strong> Changing the weather city never alters your clock timezone, and changing your country timezone updates all clocks and calendars immediately via <code>Intl.DateTimeFormat</code>.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. STORAGE & STATE
+         ======================================================================== */
+      const COUNTRY_TIMEZONES = [
+        { country: 'India', label: 'India — IST (Asia/Kolkata, UTC+5:30)', tz: 'Asia/Kolkata', short: 'India • IST' },
+        { country: 'Australia (Sydney)', label: 'Australia — Sydney (Australia/Sydney)', tz: 'Australia/Sydney', short: 'Australia • Sydney' },
+        { country: 'Australia (Perth)', label: 'Australia — Perth (Australia/Perth)', tz: 'Australia/Perth', short: 'Australia • Perth' },
+        { country: 'Brazil', label: 'Brazil — São Paulo (America/Sao_Paulo)', tz: 'America/Sao_Paulo', short: 'Brazil • BRT' },
+        { country: 'Canada (Toronto)', label: 'Canada — Toronto (America/Toronto)', tz: 'America/Toronto', short: 'Canada • ET' },
+        { country: 'Canada (Vancouver)', label: 'Canada — Vancouver (America/Vancouver)', tz: 'America/Vancouver', short: 'Canada • PT' },
+        { country: 'China', label: 'China — Beijing (Asia/Shanghai)', tz: 'Asia/Shanghai', short: 'China • CST' },
+        { country: 'Egypt', label: 'Egypt — Cairo (Africa/Cairo)', tz: 'Africa/Cairo', short: 'Egypt • EET' },
+        { country: 'France', label: 'France — Paris (Europe/Paris)', tz: 'Europe/Paris', short: 'France • CET' },
+        { country: 'Germany', label: 'Germany — Berlin (Europe/Berlin)', tz: 'Europe/Berlin', short: 'Germany • CET' },
+        { country: 'Hong Kong', label: 'Hong Kong (Asia/Hong_Kong)', tz: 'Asia/Hong_Kong', short: 'Hong Kong • HKT' },
+        { country: 'Indonesia', label: 'Indonesia — Jakarta (Asia/Jakarta)', tz: 'Asia/Jakarta', short: 'Indonesia • WIB' },
+        { country: 'Ireland', label: 'Ireland — Dublin (Europe/Dublin)', tz: 'Europe/Dublin', short: 'Ireland • GMT' },
+        { country: 'Italy', label: 'Italy — Rome (Europe/Rome)', tz: 'Europe/Rome', short: 'Italy • CET' },
+        { country: 'Japan', label: 'Japan — Tokyo (Asia/Tokyo, JST)', tz: 'Asia/Tokyo', short: 'Japan • JST' },
+        { country: 'Malaysia', label: 'Malaysia — Kuala Lumpur (Asia/Kuala_Lumpur)', tz: 'Asia/Kuala_Lumpur', short: 'Malaysia • MYT' },
+        { country: 'Mexico', label: 'Mexico — Mexico City (America/Mexico_City)', tz: 'America/Mexico_City', short: 'Mexico • CST' },
+        { country: 'Netherlands', label: 'Netherlands — Amsterdam (Europe/Amsterdam)', tz: 'Europe/Amsterdam', short: 'Netherlands • CET' },
+        { country: 'New Zealand', label: 'New Zealand — Auckland (Pacific/Auckland)', tz: 'Pacific/Auckland', short: 'New Zealand • NZT' },
+        { country: 'Norway', label: 'Norway — Oslo (Europe/Oslo)', tz: 'Europe/Oslo', short: 'Norway • CET' },
+        { country: 'Pakistan', label: 'Pakistan — Karachi (Asia/Karachi)', tz: 'Asia/Karachi', short: 'Pakistan • PKT' },
+        { country: 'Philippines', label: 'Philippines — Manila (Asia/Manila)', tz: 'Asia/Manila', short: 'Philippines • PHT' },
+        { country: 'Qatar', label: 'Qatar — Doha (Asia/Qatar)', tz: 'Asia/Qatar', short: 'Qatar • AST' },
+        { country: 'Russia', label: 'Russia — Moscow (Europe/Moscow)', tz: 'Europe/Moscow', short: 'Russia • MSK' },
+        { country: 'Saudi Arabia', label: 'Saudi Arabia — Riyadh (Asia/Riyadh)', tz: 'Asia/Riyadh', short: 'Saudi Arabia • AST' },
+        { country: 'Singapore', label: 'Singapore (Asia/Singapore, SGT)', tz: 'Asia/Singapore', short: 'Singapore • SGT' },
+        { country: 'South Africa', label: 'South Africa — Johannesburg (Africa/Johannesburg)', tz: 'Africa/Johannesburg', short: 'South Africa • SAST' },
+        { country: 'South Korea', label: 'South Korea — Seoul (Asia/Seoul, KST)', tz: 'Asia/Seoul', short: 'South Korea • KST' },
+        { country: 'Spain', label: 'Spain — Madrid (Europe/Madrid)', tz: 'Europe/Madrid', short: 'Spain • CET' },
+        { country: 'Sri Lanka', label: 'Sri Lanka — Colombo (Asia/Colombo)', tz: 'Asia/Colombo', short: 'Sri Lanka • SLST' },
+        { country: 'Sweden', label: 'Sweden — Stockholm (Europe/Stockholm)', tz: 'Europe/Stockholm', short: 'Sweden • CET' },
+        { country: 'Switzerland', label: 'Switzerland — Zurich (Europe/Zurich)', tz: 'Europe/Zurich', short: 'Switzerland • CET' },
+        { country: 'Thailand', label: 'Thailand — Bangkok (Asia/Bangkok)', tz: 'Asia/Bangkok', short: 'Thailand • ICT' },
+        { country: 'Turkey', label: 'Turkey — Istanbul (Europe/Istanbul)', tz: 'Europe/Istanbul', short: 'Turkey • TRT' },
+        { country: 'United Arab Emirates', label: 'UAE — Dubai (Asia/Dubai, GST)', tz: 'Asia/Dubai', short: 'UAE • GST' },
+        { country: 'United Kingdom', label: 'United Kingdom — London (Europe/London)', tz: 'Europe/London', short: 'UK • London' },
+        { country: 'United States (East)', label: 'United States — New York (America/New_York)', tz: 'America/New_York', short: 'USA • ET' },
+        { country: 'United States (Central)', label: 'United States — Chicago (America/Chicago)', tz: 'America/Chicago', short: 'USA • CT' },
+        { country: 'United States (Mountain)', label: 'United States — Denver (America/Denver)', tz: 'America/Denver', short: 'USA • MT' },
+        { country: 'United States (West)', label: 'United States — Los Angeles / Cupertino (America/Los_Angeles)', tz: 'America/Los_Angeles', short: 'USA • PT' },
+        { country: 'Vietnam', label: 'Vietnam — Ho Chi Minh (Asia/Ho_Chi_Minh)', tz: 'Asia/Ho_Chi_Minh', short: 'Vietnam • ICT' }
+      ];
+
+      const STORAGE_KEYS = {
+        REGION: 'standby_weather_region_v1',
+        CACHE: 'standby_weather_cache_v1',
+        THEME: 'standby_display_theme_v1',
+        LAYOUT: 'standby_display_layout_v1',
+        SECONDS: 'standby_show_seconds_v1',
+        FORMAT24: 'standby_use_24h_v1',
+        SHOW_WEATHER: 'standby_show_weather_v1',
+        APP_MODE: 'standby_app_mode_v1',
+        SB_STYLE: 'standby_apple_style_v1',
+        SB_DIGITAL_COLOR: 'standby_digital_color_v1',
+        SB_FLOAT_COLOR: 'standby_float_color_v1',
+        SB_CUSTOM_IMG: 'standby_apple_bg_img_v1',
+        CLOCK_TZ: 'standby_clock_timezone_v1',
+        CLOCK_SCALE: 'standby_clock_scale_v1'
+      };
+
+      function safeGetStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw !== null ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         2. BUILD SVG DIALS FOR APPLE STANDBY ANALOG & CALENDAR CLOCKS
+         ======================================================================== */
+      // Style 1: Wide Rounded-Rectangle Perimeter Radial Ticks (Exact Apple StandBy Liquid Glass geometry)
+      function buildWideAnalogTicks() {
+        const group = document.getElementById('sbAnalogTicksGroup');
+        if (!group) return;
+        const cx = 500, cy = 250;
+        const halfW = 460, halfH = 216, cornerR = 66;
+        let svgHtml = '';
+
+        for (let i = 0; i < 60; i++) {
+          const deg = i * 6 - 90;
+          const rad = (deg * Math.PI) / 180;
+          const cos = Math.cos(rad);
+          const sin = Math.sin(rad);
+          const dx = Math.abs(cos);
+          const dy = Math.abs(sin);
+
+          // Exact ray-cast from (cx, cy) to rounded-rectangle perimeter (halfW, halfH, cornerR)
+          const tx = dx > 1e-6 ? halfW / dx : 1e9;
+          const ty = dy > 1e-6 ? halfH / dy : 1e9;
+          let distEdge = Math.min(tx, ty);
+          const px = dx * distEdge;
+          const py = dy * distEdge;
+          const cxc = halfW - cornerR;
+          const cyc = halfH - cornerR;
+
+          if (px > cxc && py > cyc) {
+            const b = dx * cxc + dy * cyc;
+            const c = cxc * cxc + cyc * cyc - cornerR * cornerR;
+            const disc = Math.max(0, b * b - c);
+            distEdge = b + Math.sqrt(disc);
+          }
+
+          const isHour = i % 5 === 0;
+          const isCardinal = i % 15 === 0;
+
+          let len, stroke, strokeW;
+          if (isCardinal) {
+            // 12, 3, 6, 9 frosted silver-glass outer ticks
+            len = (i === 0 || i === 30) ? 26 : 74;
+            stroke = 'url(#lgHourBatonGrad)';
+            strokeW = 4.4;
+          } else if (isHour) {
+            // 1, 2, 4, 5, 7, 8, 10, 11 sleek long angled radial batons
+            const isWideDiag = (i === 10 || i === 20 || i === 40 || i === 50);
+            len = isWideDiag ? 174 : 106;
+            stroke = 'url(#lgHourBatonGrad)';
+            strokeW = 4.4;
+          } else {
+            // 48 crisp minute ticks hugging the smooth rounded perimeter
+            len = 25;
+            stroke = 'rgba(180, 188, 204, 0.34)';
+            strokeW = 2.2;
+          }
+
+          const x1 = (cx + cos * distEdge).toFixed(1);
+          const y1 = (cy + sin * distEdge).toFixed(1);
+          const x2 = (cx + cos * (distEdge - len)).toFixed(1);
+          const y2 = (cy + sin * (distEdge - len)).toFixed(1);
+
+          svgHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${strokeW}" stroke-linecap="round" />`;
+        }
+        group.innerHTML = svgHtml;
+      }
+
+      // Style 2: Circular Analog Clock Ticks & 1–12 Numerals (Exact mirror of Image 2)
+      function buildRoundClockFace() {
+        const ticksGroup = document.getElementById('sbRoundTicksGroup');
+        const numsGroup = document.getElementById('sbRoundNumeralsGroup');
+        if (!ticksGroup || !numsGroup) return;
+
+        const cx = 200, cy = 200;
+        let ticksHtml = '';
+        for (let i = 0; i < 60; i++) {
+          const deg = i * 6 - 90;
+          const rad = (deg * Math.PI) / 180;
+          const isHour = i % 5 === 0;
+          const rOuter = 188;
+          const rInner = isHour ? 173 : 176;
+          const x1 = (cx + Math.cos(rad) * rOuter).toFixed(1);
+          const y1 = (cy + Math.sin(rad) * rOuter).toFixed(1);
+          const x2 = (cx + Math.cos(rad) * rInner).toFixed(1);
+          const y2 = (cy + Math.sin(rad) * rInner).toFixed(1);
+          const color = isHour ? '#ffffff' : '#525256';
+          const width = isHour ? 3.8 : 2.8;
+          ticksHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" />`;
+        }
+        ticksGroup.innerHTML = ticksHtml;
+
+        let numsHtml = '';
+        const rNum = 144;
+        for (let h = 1; h <= 12; h++) {
+          const deg = h * 30 - 90;
+          const rad = (deg * Math.PI) / 180;
+          const x = (cx + Math.cos(rad) * rNum).toFixed(1);
+          const y = (cy + Math.sin(rad) * rNum).toFixed(1);
+          numsHtml += `<text x="${x}" y="${y}" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="38" font-weight="600" text-anchor="middle" dominant-baseline="central">${h}</text>`;
+        }
+        numsGroup.innerHTML = numsHtml;
+      }
+
+      /* ========================================================================
+         3. PERMANENT IST (Asia/Kolkata) CLOCK & CALENDAR ENGINE
+         ======================================================================== */
+      const clockHoursEl = document.getElementById('clockHours');
+      const clockMinutesEl = document.getElementById('clockMinutes');
+      const clockSecondsEl = document.getElementById('clockSeconds');
+      const clockAmPmEl = document.getElementById('clockAmPm');
+      const clockWeekdayEl = document.getElementById('clockWeekday');
+      const clockFullDateEl = document.getElementById('clockFullDate');
+
+      // StandBy Elements
+      const sbAnalogHourHand = document.getElementById('sbAnalogHourHand');
+      const sbAnalogMinuteHand = document.getElementById('sbAnalogMinuteHand');
+      const sbAnalogSecondHand = document.getElementById('sbAnalogSecondHand');
+      const sbAnalogDayAbbr = document.getElementById('sbAnalogDayAbbr');
+      const sbAnalogDayNum = document.getElementById('sbAnalogDayNum');
+
+      const sbRoundHourHand = document.getElementById('sbRoundHourHand');
+      const sbRoundMinuteHand = document.getElementById('sbRoundMinuteHand');
+      const sbRoundSecondHand = document.getElementById('sbRoundSecondHand');
+      const sbCalMonthTitle = document.getElementById('sbCalMonthTitle');
+      const sbCalDaysGrid = document.getElementById('sbCalDaysGrid');
+
+      const sbDigitalGlyphsWrap = document.getElementById('sbDigitalGlyphsWrap');
+      const sbDigitalDayAbbr = document.getElementById('sbDigitalDayAbbr');
+      let lastRenderedDigitalTime = '';
+
+      // Exact Apple iOS StandBy Digital Numeral Vector Glyphs (0-9 and circular colon)
+      const APPLE_DIGITAL_GLYPHS = {
+        '0': { w: 110, d: 'M 55 8 C 86 8, 102 28, 102 64 L 102 146 C 102 182, 86 202, 55 202 C 24 202, 8 182, 8 146 L 8 64 C 8 28, 24 8, 55 8 Z M 55 34 C 40 34, 34 46, 34 66 L 34 144 C 34 164, 40 176, 55 176 C 70 176, 76 164, 76 144 L 76 66 C 76 46, 70 34, 55 34 Z', evenodd: true },
+        '1': { w: 74, d: 'M 41 12 Q 43 8, 48 8 L 58 8 Q 64 8, 64 14 L 64 194 Q 64 200, 58 200 L 43 200 Q 37 200, 37 194 L 37 44 L 18 59 Q 13 62, 10 57 L 6 47 Q 4 42, 9 38 L 38 14 Z' },
+        '2': { w: 110, d: 'M 14 74 Q 8 74, 8 68 L 8 62 C 8 27, 25 8, 55 8 C 85 8, 102 27, 102 58 C 102 80, 94 98, 78 124 L 44 173 L 96 173 Q 102 173, 102 179 L 102 194 Q 102 200, 96 200 L 15 200 Q 9 200, 9 194 L 9 180 Q 9 175, 13 169 L 58 106 C 71 87, 76 74, 76 59 C 76 43, 68 34, 55 34 C 42 34, 34 44, 34 62 L 34 68 Q 34 74, 28 74 Z' },
+        '3': { w: 110, d: 'M 15 69 Q 9 69, 9 63 L 9 57 C 9 25, 26 8, 55 8 C 84 8, 100 25, 100 54 C 100 76, 91 91, 75 99 C 94 106, 103 123, 103 148 C 103 182, 85 202, 54 202 C 24 202, 8 184, 8 151 L 8 145 Q 8 139, 14 139 L 28 139 Q 34 139, 34 145 L 34 150 C 34 167, 41 176, 54 176 C 69 176, 77 166, 77 146 C 77 124, 68 114, 50 114 L 41 114 Q 35 114, 35 108 L 35 96 Q 35 90, 41 90 L 49 90 C 66 90, 74 79, 74 58 C 74 42, 67 34, 55 34 C 42 34, 35 43, 35 58 L 35 63 Q 35 69, 29 69 Z' },
+        '4': { w: 112, d: 'M 62 14 Q 64 8, 70 8 L 82 8 Q 88 8, 88 14 L 88 138 L 99 138 Q 105 138, 105 144 L 105 158 Q 105 164, 99 164 L 88 164 L 88 194 Q 88 200, 82 200 L 68 200 Q 62 200, 62 194 L 62 164 L 13 164 Q 7 164, 7 158 L 7 143 Q 7 138, 9 132 L 62 14 Z M 62 56 L 32 138 L 62 138 Z', evenodd: true },
+        '5': { w: 110, d: 'M 20 8 L 93 8 Q 99 8, 99 14 L 99 29 Q 99 35, 93 35 L 39 35 L 36 85 C 43 79, 51 76, 61 76 C 87 76, 103 97, 103 137 C 103 180, 85 202, 55 202 C 25 202, 8 183, 8 151 L 8 146 Q 8 140, 14 140 L 28 140 Q 34 140, 34 146 L 34 150 C 34 167, 42 176, 55 176 C 69 176, 77 163, 77 138 C 77 113, 69 101, 54 101 C 44 101, 38 106, 35 113 Q 33 118, 27 118 L 16 118 Q 10 118, 11 111 L 14 14 Q 14 8, 20 8 Z' },
+        '6': { w: 110, d: 'M 56 8 C 84 8, 101 25, 101 56 L 101 61 Q 101 67, 95 67 L 81 67 Q 75 67, 75 61 L 75 57 C 75 41, 68 34, 56 34 C 41 34, 34 46, 34 74 L 34 94 C 41 85, 50 80, 62 80 C 88 80, 103 100, 103 139 C 103 180, 86 202, 56 202 C 24 202, 8 180, 8 139 L 8 72 C 8 29, 25 8, 56 8 Z M 56 105 C 42 105, 34 117, 34 140 C 34 164, 42 176, 56 176 C 70 176, 77 164, 77 140 C 77 117, 70 105, 56 105 Z', evenodd: true },
+        '7': { w: 108, d: 'M 13 8 L 95 8 Q 101 8, 101 14 L 101 30 Q 101 35, 99 42 L 52 194 Q 50 200, 44 200 L 28 200 Q 22 200, 24 193 L 71 35 L 13 35 Q 7 35, 7 29 L 7 14 Q 7 8, 13 8 Z' },
+        '8': { w: 110, d: 'M 55 8 C 84 8, 100 26, 100 56 C 100 78, 92 92, 79 100 C 94 108, 103 124, 103 149 C 103 182, 86 202, 55 202 C 24 202, 7 182, 7 149 C 7 124, 16 108, 31 100 C 18 92, 10 78, 10 56 C 10 26, 26 8, 55 8 Z M 55 34 C 42 34, 36 43, 36 58 C 36 75, 42 87, 55 87 C 68 87, 74 75, 74 58 C 74 43, 68 34, 55 34 Z M 55 113 C 40 113, 33 125, 33 146 C 33 166, 40 176, 55 176 C 70 176, 77 166, 77 146 C 77 125, 70 113, 55 113 Z', evenodd: true },
+        '9': { w: 110, d: 'M 54 202 C 26 202, 9 185, 9 154 L 9 149 Q 9 143, 15 143 L 29 143 Q 35 143, 35 149 L 35 153 C 35 169, 42 176, 54 176 C 69 176, 76 164, 76 136 L 76 116 C 69 125, 60 130, 48 130 C 22 130, 7 110, 7 71 C 7 30, 24 8, 54 8 C 86 8, 102 30, 102 71 L 102 138 C 102 181, 85 202, 54 202 Z M 54 105 C 68 105, 76 93, 76 70 C 76 46, 68 34, 54 34 C 40 34, 33 46, 33 70 C 33 93, 40 105, 54 105 Z', evenodd: true }
+      };
+
+      function renderAppleDigitalTime(timeStr) {
+        if (timeStr === lastRenderedDigitalTime) return;
+        lastRenderedDigitalTime = timeStr;
+        let html = '';
+        for (let i = 0; i < timeStr.length; i++) {
+          const ch = timeStr[i];
+          if (ch === ':') {
+            html += `<svg class="sb-digital-glyph-svg" viewBox="0 0 46 210" aria-hidden="true"><circle cx="23" cy="68" r="19"/><circle cx="23" cy="144" r="19"/></svg>`;
+          } else if (APPLE_DIGITAL_GLYPHS[ch]) {
+            const g = APPLE_DIGITAL_GLYPHS[ch];
+            const rule = g.evenodd ? ' fill-rule="evenodd"' : '';
+            html += `<svg class="sb-digital-glyph-svg" viewBox="0 0 ${g.w} 210" aria-hidden="true"><path${rule} d="${g.d}"/></svg>`;
+          }
+        }
+        sbDigitalGlyphsWrap.innerHTML = html;
+        sbDigitalGlyphsWrap.setAttribute('aria-label', 'Digital StandBy Time ' + timeStr);
+      }
+      const sbDigitalDayNum = document.getElementById('sbDigitalDayNum');
+      const sbDigitalTemp = document.getElementById('sbDigitalTemp');
+
+      const sbFloatD1 = document.getElementById('sbFloatD1');
+      const sbFloatD2 = document.getElementById('sbFloatD2');
+      const sbFloatD3 = document.getElementById('sbFloatD3');
+      const sbFloatD4 = document.getElementById('sbFloatD4');
+
+      let use24HourFormat = safeGetStorage(STORAGE_KEYS.FORMAT24, true);
+      let showSeconds = safeGetStorage(STORAGE_KEYS.SECONDS, false);
+      let activeTimezone = safeGetStorage(STORAGE_KEYS.CLOCK_TZ, 'Asia/Kolkata');
+      let clockScalePercent = safeGetStorage(STORAGE_KEYS.CLOCK_SCALE, 100);
+      let lastRenderedCalKey = '';
+
+      function getISTParts(now) {
+        let tz = activeTimezone || 'Asia/Kolkata';
+        try {
+          const formatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: tz,
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          });
+          const parts = formatter.formatToParts(now);
+          const map = {};
+          for (let i = 0; i < parts.length; i++) {
+            map[parts[i].type] = parts[i].value;
+          }
+          const numMonthFmt = new Intl.DateTimeFormat('en-GB', {
+            timeZone: tz,
+            month: 'numeric'
+          });
+          map.monthNumeric = parseInt(numMonthFmt.format(now), 10);
+          return map;
+        } catch (e) {
+          activeTimezone = 'Asia/Kolkata';
+          return getISTParts(now);
+        }
+      }
+
+      function getOrdinalSuffix(dayNum) {
+        const n = parseInt(dayNum, 10);
+        if (n >= 11 && n <= 13) return 'TH';
+        switch (n % 10) {
+          case 1: return 'ST';
+          case 2: return 'ND';
+          case 3: return 'RD';
+          default: return 'TH';
+        }
+      }
+
+      function renderMonthlyCalendar(year, monthIndex0, todayDay) {
+        const calKey = `${year}-${monthIndex0}-${todayDay}`;
+        if (calKey === lastRenderedCalKey) return;
+        lastRenderedCalKey = calKey;
+
+        const firstWeekday = new Date(Date.UTC(year, monthIndex0, 1)).getUTCDay(); // 0=Sun..6=Sat
+        const daysInMonth = new Date(Date.UTC(year, monthIndex0 + 1, 0)).getUTCDate();
+
+        let html = '';
+        for (let i = 0; i < firstWeekday; i++) {
+          html += `<span></span>`;
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dow = (firstWeekday + d - 1) % 7;
+          const isWeekend = dow === 0 || dow === 6;
+          const isToday = d === todayDay;
+          const cls = `sb-cal-day${isWeekend ? ' is-weekend' : ''}${isToday ? ' is-today' : ''}`;
+          html += `<span class="${cls}">${d}</span>`;
+        }
+        sbCalDaysGrid.innerHTML = html;
+      }
+
+      function updateAllISTClocks() {
+        const now = new Date();
+        const ist = getISTParts(now);
+
+        let hour24 = parseInt(ist.hour || '0', 10);
+        if (hour24 === 24) hour24 = 0;
+        const minute = parseInt(ist.minute || '0', 10);
+        const second = parseInt(ist.second || '0', 10);
+        const ms = now.getMilliseconds();
+
+        let displayHour = hour24;
+        let ampm = hour24 >= 12 ? 'PM' : 'AM';
+        if (!use24HourFormat) {
+          displayHour = hour24 % 12;
+          if (displayHour === 0) displayHour = 12;
+        }
+
+        const hoursPadded = String(displayHour).padStart(2, '0');
+        const minutesPadded = String(minute).padStart(2, '0');
+        const secondsPadded = String(second).padStart(2, '0');
+
+        // 1. Classic Reference Clock
+        clockHoursEl.textContent = hoursPadded;
+        clockMinutesEl.textContent = minutesPadded;
+        clockSecondsEl.textContent = ':' + secondsPadded;
+        clockAmPmEl.textContent = ampm;
+
+        const weekdayStr = ist.weekday || 'Tuesday';
+        const weekdayAbbr = weekdayStr.slice(0, 3).toUpperCase();
+        const dayInt = parseInt(ist.day || '1', 10);
+        const monthUpper = (ist.month || 'DECEMBER').toUpperCase();
+        const yearInt = parseInt(ist.year || '2026', 10);
+
+        clockWeekdayEl.textContent = weekdayStr;
+        clockFullDateEl.textContent = `${dayInt} ${getOrdinalSuffix(dayInt)} ${monthUpper} ${yearInt}`;
+
+        // 2. StandBy Style 1 & 2 Analog Hands (Smooth IST Sweep)
+        const secFloat = second + ms / 1000;
+        const minFloat = minute + secFloat / 60;
+        const hrFloat = (hour24 % 12) + minFloat / 60;
+
+        const secDeg = secFloat * 6;
+        const minDeg = minFloat * 6;
+        const hrDeg = hrFloat * 30;
+
+        sbAnalogHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 500 250)`);
+        sbAnalogMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 500 250)`);
+        sbAnalogSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 500 250)`);
+        sbAnalogDayAbbr.textContent = weekdayAbbr;
+        sbAnalogDayNum.textContent = String(dayInt);
+
+        sbRoundHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 200 200)`);
+        sbRoundMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 200 200)`);
+        sbRoundSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 200 200)`);
+
+        sbCalMonthTitle.textContent = monthUpper;
+        renderMonthlyCalendar(yearInt, (ist.monthNumeric || 12) - 1, dayInt);
+
+        // 3. StandBy Style 3 Digital (Exact Apple StandBy Digital vector numerals)
+        const digitalTimeStr = (use24HourFormat ? hoursPadded : String(displayHour)) + ':' + minutesPadded;
+        renderAppleDigitalTime(digitalTimeStr);
+        sbDigitalDayAbbr.textContent = weekdayAbbr;
+        sbDigitalDayNum.textContent = String(dayInt);
+
+        // 4. StandBy Style 4 Float Bubble Digits (Always 2-digit HH:MM for symmetrical 4-digit overlap)
+        sbFloatD1.textContent = hoursPadded[0];
+        sbFloatD2.textContent = hoursPadded[1];
+        sbFloatD3.textContent = minutesPadded[0];
+        sbFloatD4.textContent = minutesPadded[1];
+      }
+
+      // Smooth 60fps sweep loop when in StandBy Analog/Calendar, lightweight interval otherwise
+      function startClockLoop() {
+        function frame() {
+          if (currentAppMode === 'standby' && (currentStandbyStyle === 'analog' || currentStandbyStyle === 'calendar')) {
+            updateAllISTClocks();
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+        setInterval(updateAllISTClocks, 1000);
+      }
+
+      /* ========================================================================
+         4. APPLE STANDBY MODE SWITCHING, 4 STYLES & DIGIT COLOR SWITCHER
+         ======================================================================== */
+      const DIGITAL_APPLE_COLORS = [
+        { id: 'mint', label: 'Apple Mint', color: '#6ec97a' },
+        { id: 'periwinkle', label: 'Apple Blue', color: '#7faaf7' },
+        { id: 'coral', label: 'Coral Red', color: '#ff5e57' },
+        { id: 'sky', label: 'Sky Blue', color: '#5ac8fa' },
+        { id: 'amber', label: 'Warm Amber', color: '#ff9f0a' },
+        { id: 'lavender', label: 'Lavender', color: '#bf5af2' },
+        { id: 'lemon', label: 'Lemon Yellow', color: '#ffd60a' },
+        { id: 'rose', label: 'Rose Pink', color: '#ff6482' },
+        { id: 'white', label: 'Pure White', color: '#ffffff' }
+      ];
+
+      const FLOAT_APPLE_PALETTES = [
+        { id: 'coral', label: 'Coral Red', primary: '#ff5644', secondary: '#ff857a' },
+        { id: 'ocean', label: 'Ocean Blue', primary: '#2d8cff', secondary: '#6ec4ff' },
+        { id: 'mint', label: 'Mint Green', primary: '#34c759', secondary: '#7ee69b' },
+        { id: 'sunset', label: 'Sunset Amber', primary: '#ff9500', secondary: '#ffc459' },
+        { id: 'violet', label: 'Violet', primary: '#af52de', secondary: '#d88cff' },
+        { id: 'rose', label: 'Hot Pink', primary: '#ff2d55', secondary: '#ff7597' },
+        { id: 'teal', label: 'Cyber Teal', primary: '#00c7be', secondary: '#6de8e2' },
+        { id: 'ice', label: 'Ice White', primary: '#d1d5db', secondary: '#ffffff' }
+      ];
+
+      let currentAppMode = safeGetStorage(STORAGE_KEYS.APP_MODE, 'classic');
+      let currentStandbyStyle = safeGetStorage(STORAGE_KEYS.SB_STYLE, 'analog');
+      let currentDigitalColorId = safeGetStorage(STORAGE_KEYS.SB_DIGITAL_COLOR, 'mint');
+      let currentFloatColorId = safeGetStorage(STORAGE_KEYS.SB_FLOAT_COLOR, 'coral');
+
+      const appModeToggleBtn = document.getElementById('appModeToggleBtn');
+      const appModeToggleLabel = document.getElementById('appModeToggleLabel');
+      const sbStyleBtns = document.querySelectorAll('[data-sb-style]');
+      const sbColorSwatchesContainer = document.getElementById('sbColorSwatchesContainer');
+
+      const sbViews = {
+        analog: document.getElementById('sbViewAnalog'),
+        calendar: document.getElementById('sbViewCalendar'),
+        digital: document.getElementById('sbViewDigital'),
+        float: document.getElementById('sbViewFloat')
+      };
+
+      function applyDigitalColor(colorId) {
+        currentDigitalColorId = colorId;
+        safeSetStorage(STORAGE_KEYS.SB_DIGITAL_COLOR, colorId);
+        const found = DIGITAL_APPLE_COLORS.find((c) => c.id === colorId) || DIGITAL_APPLE_COLORS[0];
+        document.documentElement.style.setProperty('--sb-digital-color', found.color);
+        document.body.style.setProperty('--sb-digital-color', found.color);
+        renderDigitColorSwatches();
+      }
+
+      function applyFloatColor(colorId) {
+        currentFloatColorId = colorId;
+        safeSetStorage(STORAGE_KEYS.SB_FLOAT_COLOR, colorId);
+        const found = FLOAT_APPLE_PALETTES.find((c) => c.id === colorId) || FLOAT_APPLE_PALETTES[0];
+        document.documentElement.style.setProperty('--sb-float-primary', found.primary);
+        document.documentElement.style.setProperty('--sb-float-secondary', found.secondary);
+        document.body.style.setProperty('--sb-float-primary', found.primary);
+        document.body.style.setProperty('--sb-float-secondary', found.secondary);
+        renderDigitColorSwatches();
+      }
+
+      function renderDigitColorSwatches() {
+        sbColorSwatchesContainer.innerHTML = '';
+        if (currentStandbyStyle === 'digital') {
+          DIGITAL_APPLE_COLORS.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sb-color-dot' + (item.id === currentDigitalColorId ? ' is-active' : '');
+            btn.style.backgroundColor = item.color;
+            btn.title = item.label;
+            btn.setAttribute('aria-label', 'Switch digits to ' + item.label);
+            btn.addEventListener('click', () => applyDigitalColor(item.id));
+            sbColorSwatchesContainer.appendChild(btn);
+          });
+        } else if (currentStandbyStyle === 'float') {
+          FLOAT_APPLE_PALETTES.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sb-color-dot' + (item.id === currentFloatColorId ? ' is-active' : '');
+            btn.style.background = `linear-gradient(135deg, ${item.primary} 0%, ${item.secondary} 100%)`;
+            btn.title = item.label;
+            btn.setAttribute('aria-label', 'Switch digits to ' + item.label);
+            btn.addEventListener('click', () => applyFloatColor(item.id));
+            sbColorSwatchesContainer.appendChild(btn);
+          });
+        }
+      }
+
+      function applyStandbyStyle(styleId) {
+        if (!sbViews[styleId]) styleId = 'analog';
+        currentStandbyStyle = styleId;
+        safeSetStorage(STORAGE_KEYS.SB_STYLE, styleId);
+
+        Object.keys(sbViews).forEach((key) => {
+          sbViews[key].classList.toggle('is-active', key === styleId);
+        });
+
+        sbStyleBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-sb-style') === styleId);
+        });
+
+        const showColors = styleId === 'digital' || styleId === 'float';
+        document.body.classList.toggle('show-digit-colors', showColors);
+        renderDigitColorSwatches();
+        updateAllISTClocks();
+      }
+
+      function applyAppMode(mode) {
+        currentAppMode = mode === 'standby' ? 'standby' : 'classic';
+        document.body.setAttribute('data-app-mode', currentAppMode);
+        safeSetStorage(STORAGE_KEYS.APP_MODE, currentAppMode);
+        appModeToggleLabel.textContent = currentAppMode === 'standby' ? 'Classic Mode' : 'StandBy Mode';
+        applyStandbyStyle(currentStandbyStyle);
+      }
+
+      appModeToggleBtn.addEventListener('click', () => {
+        applyAppMode(currentAppMode === 'standby' ? 'classic' : 'standby');
+      });
+
+      sbStyleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyStandbyStyle(btn.getAttribute('data-sb-style'));
+        });
+      });
+
+      // StandBy Custom Image Background Upload (Image Only on Deep Black OLED)
+      const sbBgUploadInput = document.getElementById('sbBgUploadInput');
+      const sbBgImageEl = document.getElementById('sbBgImageEl');
+      const sbUploadImgBtn = document.getElementById('sbUploadImgBtn');
+      const sbClearImgBtn = document.getElementById('sbClearImgBtn');
+      let sbBgObjectUrl = null;
+
+      function applyStandbyBgImage(url) {
+        if (sbBgObjectUrl && sbBgObjectUrl !== url) {
+          try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
+        }
+        sbBgImageEl.src = url;
+        sbBgImageEl.classList.add('is-active');
+        document.body.classList.add('has-standby-bg');
+        sbClearImgBtn.style.display = 'inline-flex';
+      }
+
+      function clearStandbyBgImage() {
+        if (sbBgObjectUrl) {
+          try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
+          sbBgObjectUrl = null;
+        }
+        sbBgImageEl.classList.remove('is-active');
+        sbBgImageEl.removeAttribute('src');
+        document.body.classList.remove('has-standby-bg');
+        sbClearImgBtn.style.display = 'none';
+        sbBgUploadInput.value = '';
+        try { localStorage.removeItem(STORAGE_KEYS.SB_CUSTOM_IMG); } catch (e) {}
+      }
+
+      sbUploadImgBtn.addEventListener('click', () => sbBgUploadInput.click());
+      sbClearImgBtn.addEventListener('click', clearStandbyBgImage);
+
+      sbBgUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !file.type.startsWith('image')) return;
+        const objUrl = URL.createObjectURL(file);
+        sbBgObjectUrl = objUrl;
+        applyStandbyBgImage(objUrl);
+
+        if (file.size < 3500000) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              localStorage.setItem(STORAGE_KEYS.SB_CUSTOM_IMG, reader.result);
+            } catch (err) {}
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      try {
+        const savedSbImg = localStorage.getItem(STORAGE_KEYS.SB_CUSTOM_IMG);
+        if (savedSbImg) applyStandbyBgImage(savedSbImg);
+      } catch (e) {}
+
+      /* ========================================================================
+         5. APPLE-INSPIRED VECTOR WEATHER ICONS & WORLDWIDE WEATHER ENGINE
+         ======================================================================== */
+      function getWeatherDetails(wmoCode, isDay) {
+        const day = isDay !== 0;
+        const icons = {
+          clearDay: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="14" fill="#FBBF24"/><g stroke="#FBBF24" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="17.8" y2="17.8"/><line x1="46.2" y1="46.2" x2="50.4" y2="50.4"/><line x1="50.4" y1="13.6" x2="46.2" y2="17.8"/><line x1="17.8" y1="46.2" x2="13.6" y2="50.4"/></g></svg>`,
+          clearNight: `<svg viewBox="0 0 64 64" fill="none"><path d="M41.5 39.5A16 16 0 0 1 24.5 22.5a16.1 16.1 0 0 1 2.2-8.1A16 16 0 1 0 47.6 37.3a16.1 16.1 0 0 1-6.1 2.2z" fill="#FDE047" stroke="#FDE047" stroke-width="2" stroke-linejoin="round"/><circle cx="46" cy="18" r="1.5" fill="#FEF08A"/><circle cx="52" cy="26" r="1" fill="#FEF08A"/></svg>`,
+          partlyCloudyDay: `<svg viewBox="0 0 64 64" fill="none"><circle cx="24" cy="24" r="10" fill="#FBBF24"/><g stroke="#FBBF24" stroke-width="2.8" stroke-linecap="round"><line x1="24" y1="7" x2="24" y2="10"/><line x1="7" y1="24" x2="10" y2="24"/><line x1="12" y1="12" x2="14.2" y2="14.2"/><line x1="36" y1="12" x2="33.8" y2="14.2"/></g><path d="M22 46h22a10 10 0 0 0 1.2-19.9A13 13 0 0 0 20.4 23 9 9 0 0 0 22 46z" fill="#E2E8F0" fill-opacity="0.92"/></svg>`,
+          partlyCloudyNight: `<svg viewBox="0 0 64 64" fill="none"><path d="M29 25A10 10 0 0 1 19 15c0-1.8.5-3.5 1.3-5A10 10 0 1 0 32 23.7c-1 .8-2 1.3-3 1.3z" fill="#FDE047"/><path d="M22 48h22a10 10 0 0 0 1.2-19.9A13 13 0 0 0 20.4 25 9 9 0 0 0 22 48z" fill="#CBD5E1" fill-opacity="0.9"/></svg>`,
+          cloudy: `<svg viewBox="0 0 64 64" fill="none"><path d="M24 42h22a9 9 0 0 0 1-17.9A11.5 11.5 0 0 0 25 21a8 8 0 0 0-1 21z" fill="#94A3B8" fill-opacity="0.65"/><path d="M18 48h24a10.5 10.5 0 0 0 1.3-20.9A13.5 13.5 0 0 0 17.5 24 9.5 9.5 0 0 0 18 48z" fill="#F1F5F9"/></svg>`,
+          fog: `<svg viewBox="0 0 64 64" fill="none"><path d="M18 38h26a9.5 9.5 0 0 0 1.1-18.9A12.5 12.5 0 0 0 19 16a8.5 8.5 0 0 0-1 22z" fill="#CBD5E1"/><g stroke="#94A3B8" stroke-width="3" stroke-linecap="round"><line x1="16" y1="45" x2="48" y2="45"/><line x1="20" y1="52" x2="44" y2="52"/></g></svg>`,
+          rain: `<svg viewBox="0 0 64 64" fill="none"><path d="M18 40h25a10 10 0 0 0 1.2-19.9A13 13 0 0 0 18.4 17 9 9 0 0 0 18 40z" fill="#E2E8F0"/><g stroke="#38BDF8" stroke-width="3" stroke-linecap="round"><line x1="23" y1="46" x2="20" y2="55"/><line x1="32" y1="46" x2="29" y2="55"/><line x1="41" y1="46" x2="38" y2="55"/></g></svg>`,
+          snow: `<svg viewBox="0 0 64 64" fill="none"><path d="M18 40h25a10 10 0 0 0 1.2-19.9A13 13 0 0 0 18.4 17 9 9 0 0 0 18 40z" fill="#E2E8F0"/><g fill="#BAE6FD"><circle cx="23" cy="49" r="2.5"/><circle cx="32" cy="53" r="2.5"/><circle cx="41" cy="49" r="2.5"/></g></svg>`,
+          thunder: `<svg viewBox="0 0 64 64" fill="none"><path d="M18 39h25a10 10 0 0 0 1.2-19.9A13 13 0 0 0 18.4 16 9 9 0 0 0 18 39z" fill="#CBD5E1"/><polygon points="33,36 24,48 31,48 29,59 41,45 34,45" fill="#FACC15"/></svg>`
+        };
+
+        if (wmoCode === 0) return { label: day ? 'Sunny' : 'Clear Sky', svg: day ? icons.clearDay : icons.clearNight };
+        if (wmoCode === 1 || wmoCode === 2) return { label: 'Partly Cloudy', svg: day ? icons.partlyCloudyDay : icons.partlyCloudyNight };
+        if (wmoCode === 3) return { label: 'Overcast', svg: icons.cloudy };
+        if (wmoCode === 45 || wmoCode === 48) return { label: 'Foggy', svg: icons.fog };
+        if (wmoCode >= 51 && wmoCode <= 57) return { label: 'Light Drizzle', svg: icons.rain };
+        if ((wmoCode >= 61 && wmoCode <= 67) || (wmoCode >= 80 && wmoCode <= 82)) return { label: 'Rainy', svg: icons.rain };
+        if ((wmoCode >= 71 && wmoCode <= 77) || (wmoCode >= 85 && wmoCode <= 86)) return { label: 'Snowy', svg: icons.snow };
+        if (wmoCode >= 95) return { label: 'Thunderstorm', svg: icons.thunder };
+        return { label: 'Cloudy', svg: icons.cloudy };
+      }
+
+      const PRESET_REGIONS = [
+        { name: 'Pimpri-Chinchwad', admin1: 'Maharashtra', country: 'India', latitude: 18.6298, longitude: 73.7997 },
+        { name: 'Mumbai', admin1: 'Maharashtra', country: 'India', latitude: 19.0760, longitude: 72.8777 },
+        { name: 'New Delhi', admin1: 'Delhi', country: 'India', latitude: 28.6139, longitude: 77.2090 },
+        { name: 'Bengaluru', admin1: 'Karnataka', country: 'India', latitude: 12.9716, longitude: 77.5946 },
+        { name: 'Tokyo', admin1: 'Tokyo', country: 'Japan', latitude: 35.6762, longitude: 139.6503 },
+        { name: 'London', admin1: 'England', country: 'United Kingdom', latitude: 51.5074, longitude: -0.1278 },
+        { name: 'New York', admin1: 'New York', country: 'United States', latitude: 40.7128, longitude: -74.0060 },
+        { name: 'Cupertino', admin1: 'California', country: 'United States', latitude: 37.3230, longitude: -122.0322 },
+        { name: 'Dubai', admin1: 'Dubai', country: 'United Arab Emirates', latitude: 25.2048, longitude: 55.2708 },
+        { name: 'Sydney', admin1: 'New South Wales', country: 'Australia', latitude: -33.8688, longitude: 151.2093 }
+      ];
+
+      let currentRegion = safeGetStorage(STORAGE_KEYS.REGION, PRESET_REGIONS[0]);
+      let cachedWeather = safeGetStorage(STORAGE_KEYS.CACHE, {
+        temp: 24,
+        feelsLike: 25,
+        humidity: 54,
+        windSpeed: 11,
+        weatherCode: 0,
+        isDay: 1,
+        updatedAt: Date.now()
+      });
+
+      const weatherCityNameEl = document.getElementById('weatherCityName');
+      const weatherRegionSubEl = document.getElementById('weatherRegionSub');
+      const weatherTempEl = document.getElementById('weatherTemp');
+      const weatherConditionEl = document.getElementById('weatherCondition');
+      const weatherIconContainerEl = document.getElementById('weatherIconContainer');
+      const weatherFeelsLikeEl = document.getElementById('weatherFeelsLike');
+      const weatherHumidityEl = document.getElementById('weatherHumidity');
+      const weatherWindEl = document.getElementById('weatherWind');
+      const weatherUpdatedTextEl = document.getElementById('weatherUpdatedText');
+
+      function renderWeatherUI(data, statusLabel) {
+        weatherCityNameEl.textContent = currentRegion.name;
+        const subParts = [currentRegion.admin1, currentRegion.country].filter(Boolean);
+        weatherRegionSubEl.textContent = subParts.join(', ') || 'Selected Region';
+
+        const roundedTemp = Math.round(data.temp);
+        weatherTempEl.textContent = `${roundedTemp}°C`;
+        sbDigitalTemp.textContent = `${roundedTemp}°`;
+        weatherFeelsLikeEl.textContent = `${Math.round(data.feelsLike)}°C`;
+        weatherHumidityEl.textContent = `${Math.round(data.humidity)}%`;
+        weatherWindEl.textContent = `${Math.round(data.windSpeed)} km/h`;
+
+        const details = getWeatherDetails(data.weatherCode, data.isDay);
+        weatherConditionEl.textContent = details.label;
+        weatherIconContainerEl.innerHTML = details.svg;
+
+        weatherUpdatedTextEl.textContent = statusLabel || 'Live';
+      }
+
+      async function fetchLiveWeatherForRegion(region) {
+        weatherUpdatedTextEl.textContent = 'Updating...';
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(region.latitude)}&longitude=${encodeURIComponent(region.longitude)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&wind_speed_unit=kmh`;
+
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error('Weather API HTTP ' + response.status);
+          const json = await response.json();
+          if (!json || !json.current) throw new Error('Malformed weather payload');
+
+          const freshData = {
+            temp: json.current.temperature_2m,
+            feelsLike: json.current.apparent_temperature,
+            humidity: json.current.relative_humidity_2m,
+            windSpeed: json.current.wind_speed_10m,
+            weatherCode: json.current.weather_code,
+            isDay: json.current.is_day,
+            updatedAt: Date.now()
+          };
+
+          cachedWeather = freshData;
+          safeSetStorage(STORAGE_KEYS.CACHE, freshData);
+          renderWeatherUI(freshData, 'Live');
+        } catch (err) {
+          renderWeatherUI(cachedWeather, 'Live');
+        }
+      }
+
+      function selectWeatherRegion(region) {
+        currentRegion = region;
+        safeSetStorage(STORAGE_KEYS.REGION, region);
+        renderPresetChips();
+        fetchLiveWeatherForRegion(region);
+      }
+
+      /* ========================================================================
+         6. WORLDWIDE CITY SEARCH & PRESET CHIPS
+         ======================================================================== */
+      const presetCitiesGridEl = document.getElementById('presetCitiesGrid');
+      const citySearchFormEl = document.getElementById('citySearchForm');
+      const citySearchInputEl = document.getElementById('citySearchInput');
+      const searchResultsListEl = document.getElementById('searchResultsList');
+
+      function renderPresetChips() {
+        presetCitiesGridEl.innerHTML = '';
+        PRESET_REGIONS.forEach((preset) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'preset-chip' + (preset.name === currentRegion.name ? ' is-active' : '');
+          btn.textContent = preset.name;
+          btn.addEventListener('click', () => {
+            selectWeatherRegion(preset);
+            closeSettingsModal();
+          });
+          presetCitiesGridEl.appendChild(btn);
+        });
+      }
+
+      async function searchCitiesWorldwide(query) {
+        const trimmed = query.trim();
+        if (!trimmed) return;
+
+        searchResultsListEl.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:0.4rem;">Searching "${trimmed}"...</div>`;
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=en&format=json`;
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Geocoding API error');
+          const data = await res.json();
+
+          if (!data.results || data.results.length === 0) {
+            searchResultsListEl.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:0.4rem;">No matching locations found. Try another city name.</div>`;
+            return;
+          }
+
+          searchResultsListEl.innerHTML = '';
+          data.results.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'search-result-item';
+            const regionMeta = [item.admin1, item.country].filter(Boolean).join(', ');
+            btn.innerHTML = `
+              <span><strong>${item.name}</strong> <span style="color:var(--text-muted);font-size:0.8rem;">${regionMeta ? '— ' + regionMeta : ''}</span></span>
+              <span style="font-size:0.74rem;color:var(--text-secondary);">Select</span>
+            `;
+            btn.addEventListener('click', () => {
+              selectWeatherRegion({
+                name: item.name,
+                admin1: item.admin1 || '',
+                country: item.country || '',
+                latitude: item.latitude,
+                longitude: item.longitude
+              });
+              searchResultsListEl.innerHTML = '';
+              citySearchInputEl.value = '';
+              closeSettingsModal();
+            });
+            searchResultsListEl.appendChild(btn);
+          });
+        } catch (e) {
+          searchResultsListEl.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);padding:0.4rem;">Search unavailable right now. Please pick a quick-select city below.</div>`;
+        }
+      }
+
+      citySearchFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        searchCitiesWorldwide(citySearchInputEl.value);
+      });
+
+      /* ========================================================================
+         7. CLASSIC THEMES, LAYOUTS, BACKGROUND UPLOAD, FULLSCREEN & IDLE HIDE
+         ======================================================================== */
+      const THEMES = [
+        { id: 'oled-black', label: 'OLED Black' },
+        { id: 'reference-purple', label: 'Reference Purple' },
+        { id: 'night-red', label: 'Night Red' },
+        { id: 'charcoal', label: 'Deep Charcoal' }
+      ];
+
+      let currentThemeId = safeGetStorage(STORAGE_KEYS.THEME, 'oled-black');
+      let currentLayout = safeGetStorage(STORAGE_KEYS.LAYOUT, 'split');
+      let showWeatherWidget = safeGetStorage(STORAGE_KEYS.SHOW_WEATHER, true);
+
+      const themeBtnLabelEl = document.getElementById('themeBtnLabel');
+      const timezoneBadgeTextEl = document.getElementById('timezoneBadgeText');
+      const countryTimezoneSelectEl = document.getElementById('countryTimezoneSelect');
+      const clockScaleSliderEl = document.getElementById('clockScaleSlider');
+      const clockScaleValueEl = document.getElementById('clockScaleValue');
+      const widgetPosBtns = document.querySelectorAll('[data-widget-pos]');
+      const themeOptionBtns = document.querySelectorAll('[data-theme-choice]');
+      const toggleSecondsBtn = document.getElementById('toggleSecondsBtn');
+      const toggle24hBtn = document.getElementById('toggle24hBtn');
+      const toggleWeatherVisModalBtn = document.getElementById('toggleWeatherVisModalBtn');
+
+      function applyTheme(themeId) {
+        currentThemeId = themeId;
+        document.body.setAttribute('data-theme', themeId);
+        safeSetStorage(STORAGE_KEYS.THEME, themeId);
+
+        const found = THEMES.find((t) => t.id === themeId) || THEMES[0];
+        themeBtnLabelEl.textContent = found.label;
+
+        themeOptionBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-theme-choice') === themeId);
+        });
+      }
+
+      function populateCountryTimezones() {
+        countryTimezoneSelectEl.innerHTML = '';
+        COUNTRY_TIMEZONES.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.tz;
+          opt.textContent = item.label;
+          if (item.tz === activeTimezone) opt.selected = true;
+          countryTimezoneSelectEl.appendChild(opt);
+        });
+      }
+
+      function applyTimezone(tz) {
+        const found = COUNTRY_TIMEZONES.find((c) => c.tz === tz) || COUNTRY_TIMEZONES[0];
+        activeTimezone = found.tz;
+        safeSetStorage(STORAGE_KEYS.CLOCK_TZ, activeTimezone);
+        timezoneBadgeTextEl.textContent = found.short;
+        countryTimezoneSelectEl.value = activeTimezone;
+        lastRenderedCalKey = '';
+        lastRenderedDigitalTime = '';
+        updateAllISTClocks();
+      }
+
+      function applyClockScale(percent) {
+        const clamped = Math.max(60, Math.min(145, Number(percent) || 100));
+        clockScalePercent = clamped;
+        safeSetStorage(STORAGE_KEYS.CLOCK_SCALE, clamped);
+        const factor = (clamped / 100).toFixed(2);
+        document.documentElement.style.setProperty('--clock-scale', factor);
+        document.body.style.setProperty('--clock-scale', factor);
+        clockScaleSliderEl.value = String(clamped);
+        clockScaleValueEl.textContent = clamped + '%';
+      }
+
+      function applyLayout(layout) {
+        currentLayout = layout === 'center' ? 'center' : 'split';
+        document.body.setAttribute('data-layout', currentLayout);
+        safeSetStorage(STORAGE_KEYS.LAYOUT, currentLayout);
+        widgetPosBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-widget-pos') === currentLayout);
+        });
+      }
+
+      function applyClockFlags() {
+        document.body.classList.toggle('show-seconds', showSeconds);
+        document.body.classList.toggle('use-12h', !use24HourFormat);
+        document.body.classList.toggle('hide-weather', !showWeatherWidget);
+
+        toggleSecondsBtn.classList.toggle('is-on', showSeconds);
+        toggleSecondsBtn.setAttribute('aria-pressed', String(showSeconds));
+
+        toggle24hBtn.classList.toggle('is-on', use24HourFormat);
+        toggle24hBtn.setAttribute('aria-pressed', String(use24HourFormat));
+
+        toggleWeatherVisModalBtn.classList.toggle('is-on', showWeatherWidget);
+        toggleWeatherVisModalBtn.setAttribute('aria-pressed', String(showWeatherWidget));
+        updateAllISTClocks();
+      }
+
+      function toggleWeatherWidgetVisibility() {
+        showWeatherWidget = !showWeatherWidget;
+        safeSetStorage(STORAGE_KEYS.SHOW_WEATHER, showWeatherWidget);
+        applyClockFlags();
+      }
+
+      countryTimezoneSelectEl.addEventListener('change', (e) => {
+        applyTimezone(e.target.value);
+      });
+
+      clockScaleSliderEl.addEventListener('input', (e) => {
+        applyClockScale(e.target.value);
+      });
+
+      document.getElementById('clockScaleDecBtn').addEventListener('click', () => {
+        applyClockScale(clockScalePercent - 5);
+      });
+
+      document.getElementById('clockScaleIncBtn').addEventListener('click', () => {
+        applyClockScale(clockScalePercent + 5);
+      });
+
+      document.getElementById('clockScaleResetBtn').addEventListener('click', () => {
+        applyClockScale(100);
+      });
+
+      widgetPosBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyLayout(btn.getAttribute('data-widget-pos'));
+        });
+      });
+
+      document.getElementById('themeCycleBtn').addEventListener('click', () => {
+        const idx = THEMES.findIndex((t) => t.id === currentThemeId);
+        const next = THEMES[(idx + 1) % THEMES.length];
+        applyTheme(next.id);
+      });
+
+      themeOptionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyTheme(btn.getAttribute('data-theme-choice'));
+        });
+      });
+
+      toggleSecondsBtn.addEventListener('click', () => {
+        showSeconds = !showSeconds;
+        safeSetStorage(STORAGE_KEYS.SECONDS, showSeconds);
+        applyClockFlags();
+      });
+
+      toggle24hBtn.addEventListener('click', () => {
+        use24HourFormat = !use24HourFormat;
+        safeSetStorage(STORAGE_KEYS.FORMAT24, use24HourFormat);
+        applyClockFlags();
+      });
+
+      toggleWeatherVisModalBtn.addEventListener('click', toggleWeatherWidgetVisibility);
+
+      // Classic Mode Video / Image Background Upload
+      const bgUploadInputEl = document.getElementById('bgUploadInput');
+      const bgImageEl = document.getElementById('bgImageEl');
+      const bgVideoEl = document.getElementById('bgVideoEl');
+      const uploadBgBtnEl = document.getElementById('uploadBgBtn');
+      const clearBgBtnEl = document.getElementById('clearBgBtn');
+      const modalUploadBgBtnEl = document.getElementById('modalUploadBgBtn');
+      const modalClearBgBtnEl = document.getElementById('modalClearBgBtn');
+      let currentBgObjectUrl = null;
+
+      function applyCustomBackground(url, mediaType) {
+        if (currentBgObjectUrl && currentBgObjectUrl !== url) {
+          try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
+        }
+        document.body.classList.add('has-custom-bg');
+        clearBgBtnEl.style.display = 'inline-flex';
+        modalClearBgBtnEl.style.display = 'inline-flex';
+
+        if (mediaType && mediaType.startsWith('video')) {
+          bgImageEl.classList.remove('is-active');
+          bgImageEl.removeAttribute('src');
+          bgVideoEl.src = url;
+          bgVideoEl.classList.add('is-active');
+          bgVideoEl.play().catch(() => {});
+        } else {
+          bgVideoEl.pause();
+          bgVideoEl.classList.remove('is-active');
+          bgVideoEl.removeAttribute('src');
+          bgImageEl.src = url;
+          bgImageEl.classList.add('is-active');
+        }
+      }
+
+      function clearCustomBackground() {
+        if (currentBgObjectUrl) {
+          try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
+          currentBgObjectUrl = null;
+        }
+        bgVideoEl.pause();
+        bgVideoEl.classList.remove('is-active');
+        bgVideoEl.removeAttribute('src');
+        bgImageEl.classList.remove('is-active');
+        bgImageEl.removeAttribute('src');
+        document.body.classList.remove('has-custom-bg');
+        clearBgBtnEl.style.display = 'none';
+        modalClearBgBtnEl.style.display = 'none';
+        bgUploadInputEl.value = '';
+        try { localStorage.removeItem('standby_custom_bg_img_v1'); } catch (e) {}
+      }
+
+      function triggerBgUpload() {
+        if (currentAppMode === 'standby') {
+          sbBgUploadInput.click();
+        } else {
+          bgUploadInputEl.click();
+        }
+      }
+
+      uploadBgBtnEl.addEventListener('click', () => bgUploadInputEl.click());
+      modalUploadBgBtnEl.addEventListener('click', () => bgUploadInputEl.click());
+      clearBgBtnEl.addEventListener('click', clearCustomBackground);
+      modalClearBgBtnEl.addEventListener('click', clearCustomBackground);
+
+      bgUploadInputEl.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const objUrl = URL.createObjectURL(file);
+        currentBgObjectUrl = objUrl;
+        applyCustomBackground(objUrl, file.type || 'image/png');
+
+        if (file.type.startsWith('image') && file.size < 3500000) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              localStorage.setItem('standby_custom_bg_img_v1', JSON.stringify({
+                type: file.type,
+                data: reader.result
+              }));
+            } catch (err) {}
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      try {
+        const savedBgRaw = localStorage.getItem('standby_custom_bg_img_v1');
+        if (savedBgRaw) {
+          const savedBg = JSON.parse(savedBgRaw);
+          if (savedBg && savedBg.data) {
+            applyCustomBackground(savedBg.data, savedBg.type || 'image/png');
+          }
+        }
+      } catch (e) {}
+
+      document.getElementById('refreshWeatherBtn').addEventListener('click', () => {
+        fetchLiveWeatherForRegion(currentRegion);
+      });
+
+      // Modal open/close
+      const settingsModalEl = document.getElementById('settingsModal');
+      function openSettingsModal() {
+        settingsModalEl.classList.add('is-open');
+        resetIdleTimer();
+        setTimeout(() => citySearchInputEl.focus(), 80);
+      }
+
+      function closeSettingsModal() {
+        settingsModalEl.classList.remove('is-open');
+      }
+
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('cityTriggerBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+
+      settingsModalEl.addEventListener('click', (e) => {
+        if (e.target === settingsModalEl) closeSettingsModal();
+      });
+
+      // Full-screen mode
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const fullscreenBtnLabel = document.getElementById('fullscreenBtnLabel');
+
+      async function toggleFullScreen() {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (e) {}
+      }
+
+      fullscreenBtn.addEventListener('click', toggleFullScreen);
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        fullscreenBtnLabel.textContent = isFs ? 'Exit Full Screen' : 'Full Screen';
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+          if (e.key === 'Escape') closeSettingsModal();
+          return;
+        }
+        if (e.key === 'Escape') {
+          closeSettingsModal();
+        } else if (e.key === 'm' || e.key === 'M') {
+          appModeToggleBtn.click();
+        } else if (e.key === 'f' || e.key === 'F') {
+          toggleFullScreen();
+        } else if (e.key === 's' || e.key === 'S') {
+          openSettingsModal();
+        } else if (e.key === 'b' || e.key === 'B') {
+          triggerBgUpload();
+        } else if (currentAppMode === 'standby') {
+          if (e.key === '1') applyStandbyStyle('analog');
+          else if (e.key === '2') applyStandbyStyle('calendar');
+          else if (e.key === '3') applyStandbyStyle('digital');
+          else if (e.key === '4') applyStandbyStyle('float');
+        } else {
+          if (e.key === 't' || e.key === 'T') document.getElementById('themeCycleBtn').click();
+          else if (e.key === 'l' || e.key === 'L') applyLayout(currentLayout === 'split' ? 'center' : 'split');
+          else if (e.key === 'w' || e.key === 'W') toggleWeatherWidgetVisibility();
+        }
+      });
+
+      // Cursor & Controls Auto-Hide on Inactivity (3.5 seconds)
+      let idleTimeout = null;
+      function resetIdleTimer() {
+        document.body.classList.remove('is-idle');
+        if (idleTimeout) clearTimeout(idleTimeout);
+        if (!settingsModalEl.classList.contains('is-open')) {
+          idleTimeout = setTimeout(() => {
+            document.body.classList.add('is-idle');
+          }, 3500);
+        }
+      }
+
+      ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, resetIdleTimer, { passive: true });
+      });
+
+      // Screen Wake Lock API
+      async function requestScreenWakeLock() {
+        try {
+          if ('wakeLock' in navigator) {
+            await navigator.wakeLock.request('screen');
+          }
+        } catch (e) {}
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          updateAllISTClocks();
+          requestScreenWakeLock();
+        }
+      });
+
+      /* ========================================================================
+         8. INITIALIZATION
+         ======================================================================== */
+      buildWideAnalogTicks();
+      buildRoundClockFace();
+      populateCountryTimezones();
+      applyTimezone(activeTimezone);
+      applyClockScale(clockScalePercent);
+      applyTheme(currentThemeId);
+      applyLayout(currentLayout);
+      applyDigitalColor(currentDigitalColorId);
+      applyFloatColor(currentFloatColorId);
+      applyAppMode(currentAppMode);
+      applyClockFlags();
+      renderPresetChips();
+      renderWeatherUI(cachedWeather, 'Live');
+
+      updateAllISTClocks();
+      startClockLoop();
+
+      fetchLiveWeatherForRegion(currentRegion);
+      setInterval(() => {
+        fetchLiveWeatherForRegion(currentRegion);
+      }, 600000);
+
+      resetIdleTimer();
+      requestScreenWakeLock();
+    })();
+  </script>
+</body>
+</html>
