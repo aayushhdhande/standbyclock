@@ -170,9 +170,28 @@
       display: block;
     }
 
+    .bg-youtube-iframe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100vw;
+      height: 56.25vw;
+      min-height: 100vh;
+      min-width: 177.78vh;
+      transform: translate(-50%, -50%) scale(1.06);
+      border: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .bg-youtube-iframe.is-active {
+      display: block;
+    }
+
     .bg-media-dimmer {
       position: absolute;
       inset: 0;
+      z-index: 1;
       background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.48) 100%);
       pointer-events: none;
     }
@@ -1640,26 +1659,481 @@
         font-size: 0.64rem;
       }
     }
+
+    /* ==========================================================================
+       APPLE iOS LIQUID GLASS (GLASSMORPHISM 2.0) DESIGN SYSTEM
+       Reusable tokens, OLED-black compatible specular rims, multi-layer blur,
+       subtle refraction, tactile hover/press feedback, and reduced-motion support
+       ========================================================================== */
+    :root {
+      --lg-surface-bg: rgba(255, 255, 255, 0.036);
+      --lg-surface-elevated: rgba(255, 255, 255, 0.062);
+      --lg-surface-hover: rgba(255, 255, 255, 0.115);
+      --lg-surface-active: rgba(255, 255, 255, 0.175);
+      --lg-modal-surface: rgba(14, 15, 20, 0.76);
+      --lg-blur: 22px;
+      --lg-blur-heavy: 36px;
+      --lg-saturate: 165%;
+      --lg-border: rgba(255, 255, 255, 0.12);
+      --lg-border-strong: rgba(255, 255, 255, 0.24);
+      --lg-highlight-top: rgba(255, 255, 255, 0.30);
+      --lg-highlight-side: rgba(255, 255, 255, 0.08);
+      --lg-shade-bottom: rgba(255, 255, 255, 0.04);
+      --lg-sheen: linear-gradient(
+        152deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.03) 34%,
+        rgba(255, 255, 255, 0.00) 62%,
+        rgba(255, 255, 255, 0.045) 100%
+      );
+      --lg-inset-rim:
+        inset 0 1px 0.5px var(--lg-highlight-top),
+        inset 0 -1px 0.5px var(--lg-shade-bottom),
+        inset 1px 0 0 var(--lg-highlight-side),
+        inset -1px 0 0 var(--lg-shade-bottom);
+      --lg-shadow-ambient: 0 12px 32px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.32);
+      --lg-shadow-modal: 0 32px 84px rgba(0, 0, 0, 0.80), 0 4px 18px rgba(0, 0, 0, 0.45);
+      --lg-radius-pill: 999px;
+      --lg-radius-sm: 14px;
+      --lg-radius-md: 22px;
+      --lg-radius-lg: 28px;
+      --lg-pointer-x: 50%;
+      --lg-pointer-y: 20%;
+    }
+
+    /* Theme-aware Liquid Glass Token Adaptation */
+    [data-theme="reference-purple"] {
+      --lg-surface-bg: rgba(255, 255, 255, 0.11);
+      --lg-surface-elevated: rgba(255, 255, 255, 0.16);
+      --lg-surface-hover: rgba(255, 255, 255, 0.24);
+      --lg-surface-active: rgba(255, 255, 255, 0.30);
+      --lg-modal-surface: rgba(82, 18, 96, 0.78);
+      --lg-border: rgba(255, 255, 255, 0.22);
+      --lg-highlight-top: rgba(255, 255, 255, 0.48);
+    }
+
+    [data-theme="night-red"] {
+      --lg-surface-bg: rgba(255, 59, 48, 0.04);
+      --lg-surface-elevated: rgba(255, 59, 48, 0.075);
+      --lg-surface-hover: rgba(255, 59, 48, 0.14);
+      --lg-surface-active: rgba(255, 59, 48, 0.20);
+      --lg-modal-surface: rgba(16, 4, 4, 0.84);
+      --lg-border: rgba(255, 69, 58, 0.18);
+      --lg-highlight-top: rgba(255, 110, 98, 0.32);
+      --lg-highlight-side: rgba(255, 69, 58, 0.09);
+      --lg-sheen: linear-gradient(152deg, rgba(255, 85, 74, 0.12) 0%, rgba(255, 59, 48, 0.02) 38%, rgba(0, 0, 0, 0) 68%);
+    }
+
+    [data-theme="charcoal"] {
+      --lg-surface-bg: rgba(255, 255, 255, 0.048);
+      --lg-surface-elevated: rgba(255, 255, 255, 0.08);
+      --lg-surface-hover: rgba(255, 255, 255, 0.13);
+      --lg-modal-surface: rgba(20, 22, 30, 0.78);
+      --lg-highlight-top: rgba(255, 255, 255, 0.34);
+    }
+
+    /* StandBy Mode enforces strict OLED #000000 black with razor-clean Liquid Glass rims */
+    body[data-app-mode="standby"] {
+      --lg-surface-bg: rgba(255, 255, 255, 0.045);
+      --lg-surface-elevated: rgba(255, 255, 255, 0.075);
+      --lg-surface-hover: rgba(255, 255, 255, 0.13);
+      --lg-surface-active: rgba(255, 255, 255, 0.20);
+      --lg-modal-surface: rgba(12, 13, 17, 0.78);
+      --lg-border: rgba(255, 255, 255, 0.14);
+      --lg-highlight-top: rgba(255, 255, 255, 0.34);
+    }
+
+    /* Boost glass legibility smoothly when a custom image or video background is active */
+    body.has-custom-bg,
+    body.has-standby-bg {
+      --lg-surface-bg: rgba(12, 14, 20, 0.34);
+      --lg-surface-elevated: rgba(16, 18, 26, 0.44);
+      --lg-surface-hover: rgba(28, 32, 44, 0.54);
+      --lg-border: rgba(255, 255, 255, 0.20);
+      --lg-highlight-top: rgba(255, 255, 255, 0.42);
+    }
+
+    /* 1. LIQUID GLASS TOP BAR PILLS, BADGES & SEGMENTED SWITCHER */
+    .ist-lock-badge,
+    .ctrl-btn {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--lg-surface-bg);
+      background-image: var(--lg-sheen);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-inset-rim), 0 4px 16px rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+      -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+      transition:
+        background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.24s ease,
+        color 0.22s ease,
+        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.24s ease;
+    }
+
+    .ctrl-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(circle at var(--lg-pointer-x) var(--lg-pointer-y), rgba(255, 255, 255, 0.16), transparent 65%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .ctrl-btn:hover {
+      background-color: var(--lg-surface-hover);
+      border-color: var(--lg-border-strong);
+      color: var(--text-primary);
+      transform: translateY(-0.5px);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.08),
+        0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .ctrl-btn:hover::after {
+      opacity: 1;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0.5px) scale(0.965);
+      background-color: var(--lg-surface-active);
+    }
+
+    .ctrl-btn.is-highlighted {
+      background-color: var(--lg-surface-elevated);
+      border-color: var(--lg-border-strong);
+      color: #ffffff;
+    }
+
+    .sb-style-switcher {
+      position: relative;
+      background-color: var(--lg-surface-bg);
+      background-image: var(--lg-sheen);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-inset-rim), 0 6px 20px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+      -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+      padding: 0.22rem;
+    }
+
+    .sb-style-btn {
+      position: relative;
+      transition: background-color 0.22s ease, color 0.2s ease, box-shadow 0.22s ease, transform 0.16s ease;
+    }
+
+    .sb-style-btn:active {
+      transform: scale(0.95);
+    }
+
+    .sb-style-btn.is-active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.12) 100%);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.44),
+        inset 0 -1px 0.5px rgba(0, 0, 0, 0.18),
+        0 2px 8px rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+    }
+
+    /* 2. LIQUID GLASS BOTTOM DIGIT COLOR DOCK */
+    .sb-color-dock {
+      background-color: var(--lg-surface-elevated);
+      background-image: var(--lg-sheen);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-inset-rim), var(--lg-shadow-ambient);
+      backdrop-filter: blur(var(--lg-blur-heavy)) saturate(var(--lg-saturate));
+      -webkit-backdrop-filter: blur(var(--lg-blur-heavy)) saturate(var(--lg-saturate));
+      padding: 0.52rem 0.95rem;
+    }
+
+    .sb-color-dot {
+      box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.45), 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .sb-color-dot.is-active {
+      box-shadow:
+        0 0 0 2px rgba(0, 0, 0, 0.72),
+        0 0 0 3.5px rgba(255, 255, 255, 0.85),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.55);
+    }
+
+    /* 3. LIQUID GLASS COMPACT WEATHER WIDGET */
+    .weather-panel {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--lg-surface-bg);
+      background-image: var(--lg-sheen);
+      border: 1px solid var(--lg-border);
+      border-radius: var(--lg-radius-md);
+      box-shadow: var(--lg-inset-rim), var(--lg-shadow-ambient);
+      backdrop-filter: blur(var(--lg-blur-heavy)) saturate(var(--lg-saturate));
+      -webkit-backdrop-filter: blur(var(--lg-blur-heavy)) saturate(var(--lg-saturate));
+      transition:
+        background-color 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease,
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .weather-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(120% 70% at 15% 0%, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 58%);
+      pointer-events: none;
+    }
+
+    .weather-panel:hover {
+      border-color: var(--lg-border-strong);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.06),
+        0 16px 40px rgba(0, 0, 0, 0.62);
+    }
+
+    .weather-status-pill {
+      background-color: var(--lg-surface-elevated);
+      border: 1px solid var(--lg-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* 4. LIQUID GLASS CLOCK CONTAINERS (StandBy Calendar Face & Panel + Analog Rim) */
+    .sb-analog-container {
+      border-color: var(--lg-border);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.05),
+        inset 0 0 36px rgba(255, 255, 255, 0.018),
+        0 24px 68px rgba(0, 0, 0, 0.78);
+    }
+
+    .sb-round-clock-box {
+      position: relative;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.035) 0%, rgba(0, 0, 0, 0) 55%);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.05),
+        0 18px 46px rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 0.45rem;
+    }
+
+    body.has-standby-bg .sb-round-clock-box {
+      background: rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(14px) saturate(145%);
+      -webkit-backdrop-filter: blur(14px) saturate(145%);
+    }
+
+    .sb-calendar-box {
+      position: relative;
+      border-radius: var(--lg-radius-lg);
+      padding: clamp(1rem, 2vw, 1.55rem);
+      background: radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.028) 0%, rgba(0, 0, 0, 0) 58%);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0.5px rgba(255, 255, 255, 0.04),
+        0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    body.has-standby-bg .sb-calendar-box {
+      background: rgba(8, 10, 14, 0.38);
+      backdrop-filter: blur(18px) saturate(155%);
+      -webkit-backdrop-filter: blur(18px) saturate(155%);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .sb-cal-day.is-today {
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        0 4px 14px rgba(255, 59, 48, 0.48);
+    }
+
+    /* 5. LIQUID GLASS SETTINGS MODAL, INPUTS, DROPDOWNS, SLIDER & TOGGLES */
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+    }
+
+    .modal-card {
+      position: relative;
+      background-color: var(--lg-modal-surface);
+      background-image: var(--lg-sheen);
+      border: 1px solid var(--lg-border-strong);
+      border-radius: var(--lg-radius-lg);
+      box-shadow: var(--lg-inset-rim), var(--lg-shadow-modal);
+      backdrop-filter: blur(var(--lg-blur-heavy)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--lg-blur-heavy)) saturate(180%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .modal-close-btn,
+    .scale-step-btn,
+    .scale-reset-btn,
+    .theme-option-btn,
+    .preset-chip,
+    .search-result-item {
+      background-color: var(--lg-surface-bg);
+      background-image: var(--lg-sheen);
+      border: 1px solid var(--lg-border);
+      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .modal-close-btn:hover,
+    .scale-step-btn:hover,
+    .scale-reset-btn:hover,
+    .theme-option-btn:hover,
+    .preset-chip:hover,
+    .search-result-item:hover {
+      background-color: var(--lg-surface-hover);
+      border-color: var(--lg-border-strong);
+      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.34), 0 4px 12px rgba(0, 0, 0, 0.32);
+    }
+
+    .modal-close-btn:active,
+    .scale-step-btn:active,
+    .scale-reset-btn:active,
+    .theme-option-btn:active,
+    .preset-chip:active {
+      transform: scale(0.96);
+    }
+
+    .theme-option-btn.is-active,
+    .preset-chip.is-active {
+      background-color: var(--lg-surface-active);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.42), 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .city-search-input,
+    .settings-select {
+      background-color: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--lg-border);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .city-search-input:focus,
+    .settings-select:focus {
+      background-color: rgba(255, 255, 255, 0.095);
+      border-color: rgba(255, 255, 255, 0.38);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .search-submit-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #e6ebf2 100%);
+      box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .search-submit-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* iOS Liquid Glass Toggle Switches */
+    .toggle-switch {
+      width: 46px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid var(--lg-border);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.10);
+      transition: background-color 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease;
+    }
+
+    .toggle-switch.is-on {
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42), 0 0 14px rgba(52, 211, 153, 0.35);
+    }
+
+    .toggle-knob {
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      background: linear-gradient(180deg, #ffffff 0%, #edf2f7 100%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 1px 0 #ffffff;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toggle-switch.is-on .toggle-knob {
+      transform: translateX(20px);
+    }
+
+    /* Liquid Glass Custom Range Slider (Clock Scale) */
+    .scale-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.10);
+      outline: none;
+    }
+
+    .scale-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 1px #ffffff;
+      cursor: pointer;
+      transition: transform 0.16s ease;
+    }
+
+    .scale-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .ist-guarantee-note {
+      background-color: rgba(255, 255, 255, 0.032);
+      border: 1px solid var(--lg-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Respect Reduced Motion Preferences */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .ctrl-btn::after {
+        display: none;
+      }
+    }
   </style>
 </head>
-<body data-theme="oled-black" data-layout="split" data-app-mode="classic" class="hide-weather">
+<body data-theme="oled-black" data-layout="split" data-app-mode="standby" class="hide-weather">
 
-  <!-- Custom Uploaded Background Video / Image Layer (Classic Mode) -->
+  <!-- Custom Uploaded / YouTube Background Layer (Classic Mode) -->
   <div class="bg-media-layer" id="bgMediaLayer" aria-hidden="true">
     <img id="bgImageEl" alt="" />
     <video id="bgVideoEl" autoplay loop muted playsinline></video>
+    <iframe class="bg-youtube-iframe" id="bgYoutubeEl" allow="autoplay; encrypted-media" tabindex="-1" title="Classic Mode YouTube Background"></iframe>
     <div class="bg-media-dimmer"></div>
   </div>
 
-  <!-- Custom Uploaded Background Image Layer (StandBy Mode — Image Only on Deep Black OLED) -->
+  <!-- Custom Uploaded / YouTube Background Layer (StandBy Mode on Deep Black OLED) -->
   <div class="bg-media-layer" id="sbBgMediaLayer" aria-hidden="true">
     <img id="sbBgImageEl" alt="" />
+    <video id="sbBgVideoEl" autoplay loop muted playsinline></video>
+    <iframe class="bg-youtube-iframe" id="sbBgYoutubeEl" allow="autoplay; encrypted-media" tabindex="-1" title="StandBy Mode YouTube Background"></iframe>
     <div class="bg-media-dimmer"></div>
   </div>
 
   <!-- Hidden File Inputs -->
   <input type="file" id="bgUploadInput" accept="image/*,video/*" style="display: none;" />
-  <input type="file" id="sbBgUploadInput" accept="image/*" style="display: none;" />
+  <input type="file" id="sbBgUploadInput" accept="image/*,video/*" style="display: none;" />
 
   <!-- Discreet Top Bar (Auto-hides after 3.5 seconds of inactivity) -->
   <header class="standby-top-bar" id="topBar">
@@ -1675,7 +2149,7 @@
           <circle cx="12" cy="12" r="10"></circle>
           <polyline points="12 6 12 12 16 14"></polyline>
         </svg>
-        <span id="appModeToggleLabel">StandBy Mode</span>
+        <span id="appModeToggleLabel">Classic Mode</span>
       </button>
     </div>
 
@@ -1688,22 +2162,7 @@
         <button type="button" class="sb-style-btn" data-sb-style="float" title="Float Bubble Clock (Shortcut: 4)">Float</button>
       </div>
 
-      <button type="button" class="ctrl-btn standby-only-ctrl" id="sbUploadImgBtn" title="Upload Custom Image Background for StandBy Mode">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-          <circle cx="8.5" cy="8.5" r="1.5"></circle>
-          <polyline points="21 15 16 10 5 21"></polyline>
-        </svg>
-        <span class="btn-label">Upload Image</span>
-      </button>
 
-      <button type="button" class="ctrl-btn standby-only-ctrl" id="sbClearImgBtn" title="Return to Deep Black OLED Background" style="display: none;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-        <span class="btn-label">Clear BG</span>
-      </button>
 
       <!-- CLASSIC MODE CONTROLS -->
       <button type="button" class="ctrl-btn classic-only-ctrl" id="themeCycleBtn" title="Switch Theme (Shortcut: T)">
@@ -1714,16 +2173,16 @@
         <span class="btn-label" id="themeBtnLabel">OLED Black</span>
       </button>
 
-      <button type="button" class="ctrl-btn classic-only-ctrl" id="uploadBgBtn" title="Upload Custom Background Video or Image (Shortcut: B)">
+      <button type="button" class="ctrl-btn" id="customBgBtn" title="Custom Background: Local Video/Image or YouTube Video (Shortcut: B)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
           <circle cx="8.5" cy="8.5" r="1.5"></circle>
           <polyline points="21 15 16 10 5 21"></polyline>
         </svg>
-        <span class="btn-label" id="uploadBgBtnLabel">Upload BG</span>
+        <span class="btn-label">Custom BG</span>
       </button>
 
-      <button type="button" class="ctrl-btn classic-only-ctrl" id="clearBgBtn" title="Remove Custom Background Media" style="display: none;">
+      <button type="button" class="ctrl-btn" id="clearActiveBgBtn" title="Clear Custom Background for Active Mode" style="display: none;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -2069,19 +2528,8 @@
 
       <div class="settings-divider"></div>
 
-      <!-- Custom Video/Image Background Upload (Classic Mode) -->
+      <!-- Display Theme Selector (Classic Mode) -->
       <div class="classic-only-ctrl">
-        <span class="modal-section-label">Custom Video or Image Background</span>
-        <div style="display: flex; gap: 0.55rem; margin-bottom: 1.15rem;">
-          <button type="button" class="theme-option-btn" id="modalUploadBgBtn" style="flex: 1; justify-content: center;">
-            <span>Upload Video / Image</span>
-          </button>
-          <button type="button" class="theme-option-btn" id="modalClearBgBtn" style="justify-content: center; display: none;">
-            <span>Reset to Theme</span>
-          </button>
-        </div>
-
-        <!-- Display Theme Selector -->
         <span class="modal-section-label">Classic Display Theme</span>
         <div class="theme-selector-grid" id="themeSelectorGrid">
           <button type="button" class="theme-option-btn is-active" data-theme-choice="oled-black">
@@ -2127,6 +2575,74 @@
 
       <div class="ist-guarantee-note">
         <strong>Independent Timezone & Weather:</strong> Changing the weather city never alters your clock timezone, and changing your country timezone updates all clocks and calendars immediately via <code>Intl.DateTimeFormat</code>.
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Dedicated Liquid Glass Custom Background Menu (Local Video/Image & YouTube Video for both Classic & StandBy Modes) -->
+  <div class="modal-backdrop" id="customBgModal" role="dialog" aria-modal="true" aria-labelledby="customBgModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="customBgModalTitle">Custom Background</h2>
+        <button type="button" class="modal-close-btn" id="closeCustomBgBtn" aria-label="Close custom background menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Target Mode Indicator / Switcher -->
+      <span class="modal-section-label">Apply Background To</span>
+      <div class="widget-pos-grid" style="margin-bottom: 1.15rem;">
+        <button type="button" class="theme-option-btn is-active" id="bgTargetActiveBtn" data-bg-target="active" style="justify-content: center;">
+          <span id="bgTargetActiveLabel">Current Mode (Classic)</span>
+        </button>
+        <button type="button" class="theme-option-btn" id="bgTargetBothBtn" data-bg-target="both" style="justify-content: center;">
+          <span>Both Modes</span>
+        </button>
+      </div>
+
+      <!-- Option 1: Local Video or Image -->
+      <span class="modal-section-label">Local Video or Image File</span>
+      <div style="display: flex; gap: 0.55rem; margin-bottom: 0.45rem;">
+        <button type="button" class="theme-option-btn" id="menuUploadLocalBtn" style="flex: 1; justify-content: center; gap: 0.5rem;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span>Choose Video / Image</span>
+        </button>
+        <button type="button" class="theme-option-btn" id="menuClearLocalBtn" style="justify-content: center; display: none;">
+          <span>Clear</span>
+        </button>
+      </div>
+      <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 1.15rem;">
+        Supports MP4, WebM, MOV looping videos and PNG, JPG, GIF, WebP images.
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <!-- Option 2: YouTube Video Background -->
+      <span class="modal-section-label">YouTube Video Background</span>
+      <form class="search-input-group" id="youtubeBgForm">
+        <input
+          type="text"
+          class="city-search-input"
+          id="youtubeBgInput"
+          placeholder="Paste YouTube URL or Video ID (e.g. https://youtu.be/...)"
+          autocomplete="off"
+        />
+        <button type="submit" class="search-submit-btn" id="youtubeBgApplyBtn">Apply</button>
+      </form>
+      <div id="youtubeBgStatus" style="font-size: 0.74rem; color: var(--text-muted); margin: -0.35rem 0 0.85rem 0;"></div>
+
+      <div style="display: flex; gap: 0.55rem;">
+        <button type="button" class="theme-option-btn" id="menuClearAllBgBtn" style="flex: 1; justify-content: center; display: none;">
+          <span>Reset Background to Default</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2190,11 +2706,13 @@
         SECONDS: 'standby_show_seconds_v1',
         FORMAT24: 'standby_use_24h_v1',
         SHOW_WEATHER: 'standby_show_weather_v2',
-        APP_MODE: 'standby_app_mode_v1',
+        APP_MODE: 'standby_app_mode_v2',
         SB_STYLE: 'standby_apple_style_v1',
         SB_DIGITAL_COLOR: 'standby_digital_color_v1',
         SB_FLOAT_COLOR: 'standby_float_color_v1',
         SB_CUSTOM_IMG: 'standby_apple_bg_img_v1',
+        CLASSIC_YT_BG: 'standby_classic_yt_bg_v1',
+        SB_YT_BG: 'standby_apple_yt_bg_v1',
         CLOCK_TZ: 'standby_clock_timezone_v1',
         CLOCK_SCALE: 'standby_clock_scale_v1'
       };
@@ -2562,7 +3080,7 @@
         { id: 'ice', label: 'Ice White', primary: '#d1d5db', secondary: '#ffffff' }
       ];
 
-      let currentAppMode = safeGetStorage(STORAGE_KEYS.APP_MODE, 'classic');
+      let currentAppMode = safeGetStorage(STORAGE_KEYS.APP_MODE, 'standby');
       let currentStandbyStyle = safeGetStorage(STORAGE_KEYS.SB_STYLE, 'analog');
       let currentDigitalColorId = safeGetStorage(STORAGE_KEYS.SB_DIGITAL_COLOR, 'mint');
       let currentFloatColorId = safeGetStorage(STORAGE_KEYS.SB_FLOAT_COLOR, 'coral');
@@ -2651,6 +3169,7 @@
         safeSetStorage(STORAGE_KEYS.APP_MODE, currentAppMode);
         appModeToggleLabel.textContent = currentAppMode === 'standby' ? 'Classic Mode' : 'StandBy Mode';
         applyStandbyStyle(currentStandbyStyle);
+        if (typeof syncYoutubeModalState === 'function') syncYoutubeModalState();
       }
 
       appModeToggleBtn.addEventListener('click', () => {
@@ -2663,47 +3182,127 @@
         });
       });
 
-      // StandBy Custom Image Background Upload (Image Only on Deep Black OLED)
+      // YouTube Video ID Parser & Embed URL Builder
+      function extractYouTubeVideoId(input) {
+        if (!input) return null;
+        const trimmed = input.trim();
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+        try {
+          const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
+          const host = url.hostname.replace(/^www\./, '');
+          if (host === 'youtu.be') {
+            const id = url.pathname.split('/').filter(Boolean)[0];
+            return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+            const vParam = url.searchParams.get('v');
+            if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+            const parts = url.pathname.split('/').filter(Boolean);
+            if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+              return /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+            }
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function buildYouTubeEmbedUrl(videoId) {
+        return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1`;
+      }
+
+      // StandBy Custom Video / Image / YouTube Background on Deep Black OLED
       const sbBgUploadInput = document.getElementById('sbBgUploadInput');
       const sbBgImageEl = document.getElementById('sbBgImageEl');
-      const sbUploadImgBtn = document.getElementById('sbUploadImgBtn');
-      const sbClearImgBtn = document.getElementById('sbClearImgBtn');
+      const sbBgVideoEl = document.getElementById('sbBgVideoEl');
+      const sbBgYoutubeEl = document.getElementById('sbBgYoutubeEl');
+      const clearActiveBgBtnEl = document.getElementById('clearActiveBgBtn');
       let sbBgObjectUrl = null;
 
-      function applyStandbyBgImage(url) {
+      function updateActiveClearBgButton() {
+        if (!clearActiveBgBtnEl) return;
+        const isStandby = currentAppMode === 'standby';
+        const hasBg = isStandby
+          ? document.body.classList.contains('has-standby-bg')
+          : document.body.classList.contains('has-custom-bg');
+        clearActiveBgBtnEl.style.display = hasBg ? 'inline-flex' : 'none';
+      }
+
+      function applyStandbyBgMedia(url, mediaType) {
         if (sbBgObjectUrl && sbBgObjectUrl !== url) {
           try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
         }
-        sbBgImageEl.src = url;
-        sbBgImageEl.classList.add('is-active');
+        sbBgYoutubeEl.classList.remove('is-active');
+        sbBgYoutubeEl.removeAttribute('src');
+        try { localStorage.removeItem(STORAGE_KEYS.SB_YT_BG); } catch (e) {}
+
         document.body.classList.add('has-standby-bg');
-        sbClearImgBtn.style.display = 'inline-flex';
+
+        if (mediaType && mediaType.startsWith('video')) {
+          sbBgImageEl.classList.remove('is-active');
+          sbBgImageEl.removeAttribute('src');
+          sbBgVideoEl.src = url;
+          sbBgVideoEl.classList.add('is-active');
+          sbBgVideoEl.play().catch(() => {});
+        } else {
+          sbBgVideoEl.pause();
+          sbBgVideoEl.classList.remove('is-active');
+          sbBgVideoEl.removeAttribute('src');
+          sbBgImageEl.src = url;
+          sbBgImageEl.classList.add('is-active');
+        }
+        syncYoutubeModalState();
       }
 
-      function clearStandbyBgImage() {
+      function applyStandbyYouTubeBg(videoId) {
         if (sbBgObjectUrl) {
           try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
           sbBgObjectUrl = null;
         }
+        sbBgVideoEl.pause();
+        sbBgVideoEl.classList.remove('is-active');
+        sbBgVideoEl.removeAttribute('src');
         sbBgImageEl.classList.remove('is-active');
         sbBgImageEl.removeAttribute('src');
-        document.body.classList.remove('has-standby-bg');
-        sbClearImgBtn.style.display = 'none';
-        sbBgUploadInput.value = '';
         try { localStorage.removeItem(STORAGE_KEYS.SB_CUSTOM_IMG); } catch (e) {}
+
+        sbBgYoutubeEl.src = buildYouTubeEmbedUrl(videoId);
+        sbBgYoutubeEl.classList.add('is-active');
+        document.body.classList.add('has-standby-bg');
+        try { localStorage.setItem(STORAGE_KEYS.SB_YT_BG, videoId); } catch (e) {}
+        syncYoutubeModalState();
       }
 
-      sbUploadImgBtn.addEventListener('click', () => sbBgUploadInput.click());
-      sbClearImgBtn.addEventListener('click', clearStandbyBgImage);
+      function clearStandbyBgMedia() {
+        if (sbBgObjectUrl) {
+          try { URL.revokeObjectURL(sbBgObjectUrl); } catch (e) {}
+          sbBgObjectUrl = null;
+        }
+        sbBgVideoEl.pause();
+        sbBgVideoEl.classList.remove('is-active');
+        sbBgVideoEl.removeAttribute('src');
+        sbBgImageEl.classList.remove('is-active');
+        sbBgImageEl.removeAttribute('src');
+        sbBgYoutubeEl.classList.remove('is-active');
+        sbBgYoutubeEl.removeAttribute('src');
+        document.body.classList.remove('has-standby-bg');
+        sbBgUploadInput.value = '';
+        try {
+          localStorage.removeItem(STORAGE_KEYS.SB_CUSTOM_IMG);
+          localStorage.removeItem(STORAGE_KEYS.SB_YT_BG);
+        } catch (e) {}
+        syncYoutubeModalState();
+      }
+
+
 
       sbBgUploadInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
-        if (!file || !file.type.startsWith('image')) return;
+        if (!file) return;
         const objUrl = URL.createObjectURL(file);
         sbBgObjectUrl = objUrl;
-        applyStandbyBgImage(objUrl);
+        applyStandbyBgMedia(objUrl, file.type || 'image/png');
 
-        if (file.size < 3500000) {
+        if (file.type.startsWith('image') && file.size < 3500000) {
           const reader = new FileReader();
           reader.onload = () => {
             try {
@@ -2713,11 +3312,6 @@
           reader.readAsDataURL(file);
         }
       });
-
-      try {
-        const savedSbImg = localStorage.getItem(STORAGE_KEYS.SB_CUSTOM_IMG);
-        if (savedSbImg) applyStandbyBgImage(savedSbImg);
-      } catch (e) {}
 
       /* ========================================================================
          5. APPLE-INSPIRED VECTOR WEATHER ICONS & WORLDWIDE WEATHER ENGINE
@@ -3063,23 +3657,22 @@
 
       toggleWeatherVisModalBtn.addEventListener('click', toggleWeatherWidgetVisibility);
 
-      // Classic Mode Video / Image Background Upload
+      // Classic Mode Video / Image / YouTube Background Upload
       const bgUploadInputEl = document.getElementById('bgUploadInput');
       const bgImageEl = document.getElementById('bgImageEl');
       const bgVideoEl = document.getElementById('bgVideoEl');
-      const uploadBgBtnEl = document.getElementById('uploadBgBtn');
-      const clearBgBtnEl = document.getElementById('clearBgBtn');
-      const modalUploadBgBtnEl = document.getElementById('modalUploadBgBtn');
-      const modalClearBgBtnEl = document.getElementById('modalClearBgBtn');
+      const bgYoutubeEl = document.getElementById('bgYoutubeEl');
       let currentBgObjectUrl = null;
 
       function applyCustomBackground(url, mediaType) {
         if (currentBgObjectUrl && currentBgObjectUrl !== url) {
           try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
         }
+        bgYoutubeEl.classList.remove('is-active');
+        bgYoutubeEl.removeAttribute('src');
+        try { localStorage.removeItem(STORAGE_KEYS.CLASSIC_YT_BG); } catch (e) {}
+
         document.body.classList.add('has-custom-bg');
-        clearBgBtnEl.style.display = 'inline-flex';
-        modalClearBgBtnEl.style.display = 'inline-flex';
 
         if (mediaType && mediaType.startsWith('video')) {
           bgImageEl.classList.remove('is-active');
@@ -3094,6 +3687,26 @@
           bgImageEl.src = url;
           bgImageEl.classList.add('is-active');
         }
+        syncYoutubeModalState();
+      }
+
+      function applyClassicYouTubeBg(videoId) {
+        if (currentBgObjectUrl) {
+          try { URL.revokeObjectURL(currentBgObjectUrl); } catch (e) {}
+          currentBgObjectUrl = null;
+        }
+        bgVideoEl.pause();
+        bgVideoEl.classList.remove('is-active');
+        bgVideoEl.removeAttribute('src');
+        bgImageEl.classList.remove('is-active');
+        bgImageEl.removeAttribute('src');
+        try { localStorage.removeItem('standby_custom_bg_img_v1'); } catch (e) {}
+
+        bgYoutubeEl.src = buildYouTubeEmbedUrl(videoId);
+        bgYoutubeEl.classList.add('is-active');
+        document.body.classList.add('has-custom-bg');
+        try { localStorage.setItem(STORAGE_KEYS.CLASSIC_YT_BG, videoId); } catch (e) {}
+        syncYoutubeModalState();
       }
 
       function clearCustomBackground() {
@@ -3106,25 +3719,125 @@
         bgVideoEl.removeAttribute('src');
         bgImageEl.classList.remove('is-active');
         bgImageEl.removeAttribute('src');
+        bgYoutubeEl.classList.remove('is-active');
+        bgYoutubeEl.removeAttribute('src');
         document.body.classList.remove('has-custom-bg');
-        clearBgBtnEl.style.display = 'none';
-        modalClearBgBtnEl.style.display = 'none';
         bgUploadInputEl.value = '';
-        try { localStorage.removeItem('standby_custom_bg_img_v1'); } catch (e) {}
+        try {
+          localStorage.removeItem('standby_custom_bg_img_v1');
+          localStorage.removeItem(STORAGE_KEYS.CLASSIC_YT_BG);
+        } catch (e) {}
+        syncYoutubeModalState();
       }
 
-      function triggerBgUpload() {
-        if (currentAppMode === 'standby') {
-          sbBgUploadInput.click();
+      // Unified Custom Background Menu (#customBgModal) Controls & State Sync
+      const customBgModalEl = document.getElementById('customBgModal');
+      const customBgBtnEl = document.getElementById('customBgBtn');
+      const closeCustomBgBtnEl = document.getElementById('closeCustomBgBtn');
+      const bgTargetActiveBtnEl = document.getElementById('bgTargetActiveBtn');
+      const bgTargetBothBtnEl = document.getElementById('bgTargetBothBtn');
+      const bgTargetActiveLabelEl = document.getElementById('bgTargetActiveLabel');
+      const menuUploadLocalBtnEl = document.getElementById('menuUploadLocalBtn');
+      const menuClearLocalBtnEl = document.getElementById('menuClearLocalBtn');
+      const menuClearAllBgBtnEl = document.getElementById('menuClearAllBgBtn');
+      const youtubeBgFormEl = document.getElementById('youtubeBgForm');
+      const youtubeBgInputEl = document.getElementById('youtubeBgInput');
+      const youtubeBgStatusEl = document.getElementById('youtubeBgStatus');
+
+      let bgTargetScope = 'active'; // 'active' or 'both'
+
+      function syncYoutubeModalState() {
+        updateActiveClearBgButton();
+        if (!bgTargetActiveLabelEl) return;
+        const isStandby = currentAppMode === 'standby';
+        bgTargetActiveLabelEl.textContent = isStandby ? 'Current Mode (StandBy)' : 'Current Mode (Classic)';
+        const hasAnyBg = bgTargetScope === 'both'
+          ? (document.body.classList.contains('has-custom-bg') || document.body.classList.contains('has-standby-bg'))
+          : (isStandby ? document.body.classList.contains('has-standby-bg') : document.body.classList.contains('has-custom-bg'));
+        menuClearLocalBtnEl.style.display = hasAnyBg ? 'inline-flex' : 'none';
+        menuClearAllBgBtnEl.style.display = hasAnyBg ? 'inline-flex' : 'none';
+      }
+
+      function setBgTargetScope(scope) {
+        bgTargetScope = scope === 'both' ? 'both' : 'active';
+        bgTargetActiveBtnEl.classList.toggle('is-active', bgTargetScope === 'active');
+        bgTargetBothBtnEl.classList.toggle('is-active', bgTargetScope === 'both');
+        syncYoutubeModalState();
+      }
+
+      function openCustomBgModal() {
+        syncYoutubeModalState();
+        customBgModalEl.classList.add('is-open');
+        resetIdleTimer();
+      }
+
+      function closeCustomBgModal() {
+        customBgModalEl.classList.remove('is-open');
+      }
+
+      customBgBtnEl.addEventListener('click', openCustomBgModal);
+      closeCustomBgBtnEl.addEventListener('click', closeCustomBgModal);
+      customBgModalEl.addEventListener('click', (e) => {
+        if (e.target === customBgModalEl) closeCustomBgModal();
+      });
+
+      bgTargetActiveBtnEl.addEventListener('click', () => setBgTargetScope('active'));
+      bgTargetBothBtnEl.addEventListener('click', () => setBgTargetScope('both'));
+
+      clearActiveBgBtnEl.addEventListener('click', () => {
+        if (currentAppMode === 'standby') clearStandbyBgMedia();
+        else clearCustomBackground();
+      });
+
+      function clearSelectedScopeBackground() {
+        if (bgTargetScope === 'both') {
+          clearCustomBackground();
+          clearStandbyBgMedia();
+          youtubeBgStatusEl.textContent = 'Cleared backgrounds for both Classic and StandBy modes.';
+        } else if (currentAppMode === 'standby') {
+          clearStandbyBgMedia();
+          youtubeBgStatusEl.textContent = 'StandBy Mode background cleared.';
         } else {
+          clearCustomBackground();
+          youtubeBgStatusEl.textContent = 'Classic Mode background cleared.';
+        }
+        youtubeBgStatusEl.style.color = 'var(--text-secondary)';
+      }
+
+      menuClearLocalBtnEl.addEventListener('click', clearSelectedScopeBackground);
+      menuClearAllBgBtnEl.addEventListener('click', clearSelectedScopeBackground);
+
+      function triggerBgUpload() {
+        if (bgTargetScope === 'both' || currentAppMode !== 'standby') {
           bgUploadInputEl.click();
+        } else {
+          sbBgUploadInput.click();
         }
       }
 
-      uploadBgBtnEl.addEventListener('click', () => bgUploadInputEl.click());
-      modalUploadBgBtnEl.addEventListener('click', () => bgUploadInputEl.click());
-      clearBgBtnEl.addEventListener('click', clearCustomBackground);
-      modalClearBgBtnEl.addEventListener('click', clearCustomBackground);
+      menuUploadLocalBtnEl.addEventListener('click', triggerBgUpload);
+
+      youtubeBgFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const videoId = extractYouTubeVideoId(youtubeBgInputEl.value);
+        if (!videoId) {
+          youtubeBgStatusEl.textContent = 'Please enter a valid YouTube video URL or 11-character video ID.';
+          youtubeBgStatusEl.style.color = '#ff6b6b';
+          return;
+        }
+        if (bgTargetScope === 'both') {
+          applyClassicYouTubeBg(videoId);
+          applyStandbyYouTubeBg(videoId);
+          youtubeBgStatusEl.textContent = `Playing YouTube video (${videoId}) in both Classic & StandBy modes.`;
+        } else if (currentAppMode === 'standby') {
+          applyStandbyYouTubeBg(videoId);
+          youtubeBgStatusEl.textContent = `Playing YouTube video (${videoId}) in StandBy Mode.`;
+        } else {
+          applyClassicYouTubeBg(videoId);
+          youtubeBgStatusEl.textContent = `Playing YouTube video (${videoId}) in Classic Mode.`;
+        }
+        youtubeBgStatusEl.style.color = 'var(--text-secondary)';
+      });
 
       bgUploadInputEl.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
@@ -3132,6 +3845,9 @@
         const objUrl = URL.createObjectURL(file);
         currentBgObjectUrl = objUrl;
         applyCustomBackground(objUrl, file.type || 'image/png');
+        if (bgTargetScope === 'both') {
+          applyStandbyBgMedia(objUrl, file.type || 'image/png');
+        }
 
         if (file.type.startsWith('image') && file.size < 3500000) {
           const reader = new FileReader();
@@ -3141,19 +3857,35 @@
                 type: file.type,
                 data: reader.result
               }));
+              if (bgTargetScope === 'both') {
+                localStorage.setItem(STORAGE_KEYS.SB_CUSTOM_IMG, reader.result);
+              }
             } catch (err) {}
           };
           reader.readAsDataURL(file);
         }
+        closeCustomBgModal();
       });
 
       try {
-        const savedBgRaw = localStorage.getItem('standby_custom_bg_img_v1');
-        if (savedBgRaw) {
-          const savedBg = JSON.parse(savedBgRaw);
-          if (savedBg && savedBg.data) {
-            applyCustomBackground(savedBg.data, savedBg.type || 'image/png');
+        const savedClassicYt = localStorage.getItem(STORAGE_KEYS.CLASSIC_YT_BG);
+        if (savedClassicYt) {
+          applyClassicYouTubeBg(savedClassicYt);
+        } else {
+          const savedBgRaw = localStorage.getItem('standby_custom_bg_img_v1');
+          if (savedBgRaw) {
+            const savedBg = JSON.parse(savedBgRaw);
+            if (savedBg && savedBg.data) {
+              applyCustomBackground(savedBg.data, savedBg.type || 'image/png');
+            }
           }
+        }
+        const savedSbYt = localStorage.getItem(STORAGE_KEYS.SB_YT_BG);
+        if (savedSbYt) {
+          applyStandbyYouTubeBg(savedSbYt);
+        } else {
+          const savedSbImg = localStorage.getItem(STORAGE_KEYS.SB_CUSTOM_IMG);
+          if (savedSbImg) applyStandbyBgMedia(savedSbImg, 'image/png');
         }
       } catch (e) {}
 
@@ -3204,19 +3936,20 @@
       // Keyboard Shortcuts
       document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-          if (e.key === 'Escape') closeSettingsModal();
+          if (e.key === 'Escape') { closeSettingsModal(); closeCustomBgModal(); }
           return;
         }
         if (e.key === 'Escape') {
           closeSettingsModal();
+          closeCustomBgModal();
         } else if (e.key === 'm' || e.key === 'M') {
           appModeToggleBtn.click();
         } else if (e.key === 'f' || e.key === 'F') {
           toggleFullScreen();
         } else if (e.key === 's' || e.key === 'S') {
           openSettingsModal();
-        } else if (e.key === 'b' || e.key === 'B') {
-          triggerBgUpload();
+        } else if (e.key === 'b' || e.key === 'B' || e.key === 'y' || e.key === 'Y') {
+          openCustomBgModal();
         } else if (currentAppMode === 'standby') {
           if (e.key === '1') applyStandbyStyle('analog');
           else if (e.key === '2') applyStandbyStyle('calendar');
@@ -3234,7 +3967,7 @@
       function resetIdleTimer() {
         document.body.classList.remove('is-idle');
         if (idleTimeout) clearTimeout(idleTimeout);
-        if (!settingsModalEl.classList.contains('is-open')) {
+        if (!settingsModalEl.classList.contains('is-open') && !customBgModalEl.classList.contains('is-open')) {
           idleTimeout = setTimeout(() => {
             document.body.classList.add('is-idle');
           }, 3500);
@@ -3244,6 +3977,23 @@
       ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach((evt) => {
         window.addEventListener(evt, resetIdleTimer, { passive: true });
       });
+
+      // Lightweight pointer-reactive Liquid Glass specular highlight (skipped if user prefers reduced motion)
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!prefersReducedMotion) {
+        let rafSpecular = false;
+        window.addEventListener('pointermove', (e) => {
+          if (rafSpecular) return;
+          rafSpecular = true;
+          requestAnimationFrame(() => {
+            const px = ((e.clientX / Math.max(1, window.innerWidth)) * 100).toFixed(1) + '%';
+            const py = ((e.clientY / Math.max(1, window.innerHeight)) * 100).toFixed(1) + '%';
+            document.documentElement.style.setProperty('--lg-pointer-x', px);
+            document.documentElement.style.setProperty('--lg-pointer-y', py);
+            rafSpecular = false;
+          });
+        }, { passive: true });
+      }
 
       // Screen Wake Lock API
       async function requestScreenWakeLock() {
