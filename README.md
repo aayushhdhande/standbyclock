@@ -1,4 +1,4 @@
 # standbyclock
 Vibecoded Standby Clock
 
-Link : <aayushhdhande.github.io/standbyclock>
+Link : <https://aayushhdhande.github.io/standbyclock>
