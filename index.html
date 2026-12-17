@@ -2794,8 +2794,8 @@
         SB_CUSTOM_IMG: 'standby_apple_bg_img_v1',
         CLASSIC_YT_BG: 'standby_classic_yt_bg_v1',
         SB_YT_BG: 'standby_apple_yt_bg_v1',
-        CLASSIC_ABSTRACT_BG: 'standby_classic_abstract_bg_v1',
-        SB_ABSTRACT_BG: 'standby_apple_abstract_bg_v1',
+        CLASSIC_ABSTRACT_BG: 'standby_classic_abstract_bg_v2',
+        SB_ABSTRACT_BG: 'standby_apple_abstract_bg_v2',
         CLOCK_TZ: 'standby_clock_timezone_v1',
         CLOCK_SCALE: 'standby_clock_scale_v1'
       };
@@ -3636,7 +3636,7 @@
         const st = abstractState[slotName];
         if (!st) return;
         st.active = false;
-        try { localStorage.removeItem(st.storageKey); } catch (e) {}
+        try { localStorage.setItem(st.storageKey, '0'); } catch (e) {}
         syncAbstractButtonUI();
       }
 
@@ -4412,33 +4412,45 @@
         closeCustomBgModal();
       });
 
-      try {
-        const savedClassicAbstract = localStorage.getItem(STORAGE_KEYS.CLASSIC_ABSTRACT_BG) === '1';
-        const savedClassicYt = localStorage.getItem(STORAGE_KEYS.CLASSIC_YT_BG);
-        if (savedClassicAbstract) {
+      {
+        let savedClassicAbstract = null;
+        let savedClassicYt = null;
+        let savedClassicImg = null;
+        let savedSbAbstract = null;
+        let savedSbYt = null;
+        let savedSbImg = null;
+        try {
+          savedClassicAbstract = localStorage.getItem(STORAGE_KEYS.CLASSIC_ABSTRACT_BG);
+          savedClassicYt = localStorage.getItem(STORAGE_KEYS.CLASSIC_YT_BG);
+          const savedBgRaw = localStorage.getItem('standby_custom_bg_img_v1');
+          if (savedBgRaw) savedClassicImg = JSON.parse(savedBgRaw);
+          savedSbAbstract = localStorage.getItem(STORAGE_KEYS.SB_ABSTRACT_BG);
+          savedSbYt = localStorage.getItem(STORAGE_KEYS.SB_YT_BG);
+          savedSbImg = localStorage.getItem(STORAGE_KEYS.SB_CUSTOM_IMG);
+        } catch (e) {}
+
+        // Classic Mode background restore (Default Abstract Graphics ON by default)
+        if (savedClassicAbstract === '1') {
           activateAbstractGraphics('classic');
         } else if (savedClassicYt) {
           applyClassicYouTubeBg(savedClassicYt);
-        } else {
-          const savedBgRaw = localStorage.getItem('standby_custom_bg_img_v1');
-          if (savedBgRaw) {
-            const savedBg = JSON.parse(savedBgRaw);
-            if (savedBg && savedBg.data) {
-              applyCustomBackground(savedBg.data, savedBg.type || 'image/png');
-            }
-          }
+        } else if (savedClassicImg && savedClassicImg.data) {
+          applyCustomBackground(savedClassicImg.data, savedClassicImg.type || 'image/png');
+        } else if (savedClassicAbstract !== '0') {
+          activateAbstractGraphics('classic');
         }
-        const savedSbAbstract = localStorage.getItem(STORAGE_KEYS.SB_ABSTRACT_BG) === '1';
-        const savedSbYt = localStorage.getItem(STORAGE_KEYS.SB_YT_BG);
-        if (savedSbAbstract) {
+
+        // StandBy Mode background restore (Default Abstract Graphics ON by default)
+        if (savedSbAbstract === '1') {
           activateAbstractGraphics('standby');
         } else if (savedSbYt) {
           applyStandbyYouTubeBg(savedSbYt);
-        } else {
-          const savedSbImg = localStorage.getItem(STORAGE_KEYS.SB_CUSTOM_IMG);
-          if (savedSbImg) applyStandbyBgMedia(savedSbImg, 'image/png');
+        } else if (savedSbImg) {
+          applyStandbyBgMedia(savedSbImg, 'image/png');
+        } else if (savedSbAbstract !== '0') {
+          activateAbstractGraphics('standby');
         }
-      } catch (e) {}
+      }
 
       document.getElementById('refreshWeatherBtn').addEventListener('click', () => {
         fetchLiveWeatherForRegion(currentRegion);
