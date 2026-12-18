@@ -905,37 +905,19 @@
       display: flex;
     }
 
-    /* --- STYLE 1: WIDE ANALOG CLOCK (Apple Liquid Glass StandBy Precision) --- */
+    /* --- STYLE 1: WIDE ANALOG CLOCK (Geometry & Scaling; Material Defined in Dark Liquid Glass Block) --- */
     .sb-analog-container {
-      width: min(94vw, 1320px);
+      width: min(94vw, 1140px);
       aspect-ratio: 2 / 1;
       max-height: 84vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: clamp(28px, 5.5vw, 72px);
-      background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.032) 0%, rgba(0, 0, 0, 0) 58%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-        inset 0 0 28px rgba(255, 255, 255, 0.02),
-        0 20px 60px rgba(0, 0, 0, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: clamp(28px, 5.2vw, 64px);
       position: relative;
       transform: scale(var(--clock-scale));
       transform-origin: center center;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    body.has-standby-bg .sb-analog-container {
-      background: rgba(0, 0, 0, 0.20);
-      backdrop-filter: blur(7px) saturate(130%);
-      -webkit-backdrop-filter: blur(7px) saturate(130%);
-    }
-
-    #sbAnalogSvg {
-      opacity: 0.92;
-      transition: opacity 0.25s ease;
     }
 
     .autofit-toast {
@@ -2045,36 +2027,7 @@
       transform: scale(1.12);
     }
 
-    .sb-analog-container {
-      width: min(94vw, 1140px);
-      border-radius: clamp(28px, 5.2vw, 64px);
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: none;
-    }
-
-    body.has-standby-bg .sb-analog-container {
-      background: rgba(0, 0, 0, 0.10);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(5px) saturate(140%);
-      -webkit-backdrop-filter: blur(5px) saturate(140%);
-    }
-
-    #sbAnalogSvg {
-      opacity: 0.86;
-      transition: opacity var(--dur-med) var(--ease-apple);
-    }
-
-    /* Clean Calendar Circular Dial Surface */
-    .sb-round-clock-box {
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.26);
-      border: 1px solid var(--hig-separator);
-      box-shadow: none;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
+    /* Analog & Calendar dark Liquid Glass surfaces are consolidated in the dedicated material block below */
 
     /* Clean Classic Weather Card */
     .weather-panel {
@@ -2704,7 +2657,6 @@
     body[data-appearance="light"]:not(.has-standby-bg) .sb-digital-temp-line,
     body[data-appearance="light"]:not(.has-standby-bg) .sb-cal-day { color: #1d1d1f; }
     body[data-appearance="light"] .sb-cal-day.is-today { color: #ffffff; }
-    body[data-appearance="light"] .sb-analog-container { border-color: rgba(0, 0, 0, 0.10); }
     body[data-appearance="light"] .settings-select option { background: #ffffff; color: #1d1d1f; }
     body[data-appearance="light"] .subtle-mode-switch-btn { color: rgba(29, 29, 31, 0.45); }
 
@@ -3343,18 +3295,26 @@
 
 
     /* ==========================================================================
-       APPLE LIQUID GLASS — TINTED FINISH (Analog & Calendar Clocks)
+       ANALOG & CALENDAR PANELS — Clean 90% Opaque Dark Surface
        ========================================================================== */
     .sb-analog-container,
-    body.has-standby-bg .sb-analog-container {
-      background: linear-gradient(155deg, rgba(30, 30, 36, 0.64) 0%, rgba(16, 16, 20, 0.56) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-        0 20px 48px rgba(0, 0, 0, 0.46);
-      backdrop-filter: saturate(185%) blur(24px);
-      -webkit-backdrop-filter: saturate(185%) blur(24px);
+    body.has-standby-bg .sb-analog-container,
+    .sb-round-clock-box,
+    .sb-calendar-box {
+      position: relative;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    #sbAnalogSvg,
+    #sbRoundClockSvg,
+    .sb-calendar-box > * {
+      position: relative;
+      z-index: 1;
     }
 
     #sbAnalogSvg {
@@ -3363,40 +3323,23 @@
 
     .sb-round-clock-box {
       border-radius: 50%;
-      background: linear-gradient(155deg, rgba(30, 30, 36, 0.66) 0%, rgba(16, 16, 20, 0.58) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.20),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-        0 20px 46px rgba(0, 0, 0, 0.46);
-      backdrop-filter: saturate(185%) blur(24px);
-      -webkit-backdrop-filter: saturate(185%) blur(24px);
     }
 
     .sb-calendar-box {
       padding: clamp(1.15rem, 2.4vw, 2rem) clamp(1.15rem, 2.4vw, 2rem);
       border-radius: clamp(24px, 3.6vw, 38px);
-      background: linear-gradient(155deg, rgba(30, 30, 36, 0.64) 0%, rgba(16, 16, 20, 0.56) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-        0 20px 46px rgba(0, 0, 0, 0.46);
-      backdrop-filter: saturate(185%) blur(24px);
-      -webkit-backdrop-filter: saturate(185%) blur(24px);
     }
 
+    /* Light Appearance Variant */
     body[data-appearance="light"] .sb-analog-container,
     body[data-appearance="light"].has-standby-bg .sb-analog-container,
     body[data-appearance="light"] .sb-round-clock-box,
     body[data-appearance="light"] .sb-calendar-box {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(242, 242, 247, 0.64) 100%);
-      border: 1px solid rgba(0, 0, 0, 0.10);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.85),
-        0 16px 38px rgba(0, 0, 0, 0.14);
-      backdrop-filter: saturate(185%) blur(24px);
-      -webkit-backdrop-filter: saturate(185%) blur(24px);
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.10);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
 
     body[data-appearance="light"] #sbAnalogSvg text[fill="#ffffff"],
@@ -4276,7 +4219,7 @@
                   macOS &amp; iOS-inspired bedside clock with OLED pure-black optimization, offline font caching, live weather, and custom looping backgrounds.
                 </div>
                 <div class="about-grid">
-                  <div class="about-kv"><div class="about-k">Version</div><div class="about-v">3.0 — macOS Edition</div></div>
+                  <div class="about-kv"><div class="about-k">Version</div><div class="about-v">3.32 — macOS Edition</div></div>
                   <div class="about-kv"><div class="about-k">Viewport</div><div class="about-v" id="aboutViewportVal">—</div></div>
                   <div class="about-kv"><div class="about-k">Connectivity</div><div class="about-v" id="aboutNetworkVal">Online</div></div>
                   <div class="about-kv"><div class="about-k">Hosting</div><div class="about-v">Static / GitHub Pages</div></div>
