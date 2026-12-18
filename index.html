@@ -3341,6 +3341,79 @@
       box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.18);
     }
 
+
+    /* ==========================================================================
+       APPLE LIQUID GLASS — TINTED FINISH (Analog & Calendar Clocks)
+       ========================================================================== */
+    .sb-analog-container,
+    body.has-standby-bg .sb-analog-container {
+      background: linear-gradient(155deg, rgba(30, 30, 36, 0.64) 0%, rgba(16, 16, 20, 0.56) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 48px rgba(0, 0, 0, 0.46);
+      backdrop-filter: saturate(185%) blur(24px);
+      -webkit-backdrop-filter: saturate(185%) blur(24px);
+    }
+
+    #sbAnalogSvg {
+      opacity: 1;
+    }
+
+    .sb-round-clock-box {
+      border-radius: 50%;
+      background: linear-gradient(155deg, rgba(30, 30, 36, 0.66) 0%, rgba(16, 16, 20, 0.58) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.20),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 46px rgba(0, 0, 0, 0.46);
+      backdrop-filter: saturate(185%) blur(24px);
+      -webkit-backdrop-filter: saturate(185%) blur(24px);
+    }
+
+    .sb-calendar-box {
+      padding: clamp(1.15rem, 2.4vw, 2rem) clamp(1.15rem, 2.4vw, 2rem);
+      border-radius: clamp(24px, 3.6vw, 38px);
+      background: linear-gradient(155deg, rgba(30, 30, 36, 0.64) 0%, rgba(16, 16, 20, 0.56) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 46px rgba(0, 0, 0, 0.46);
+      backdrop-filter: saturate(185%) blur(24px);
+      -webkit-backdrop-filter: saturate(185%) blur(24px);
+    }
+
+    body[data-appearance="light"] .sb-analog-container,
+    body[data-appearance="light"].has-standby-bg .sb-analog-container,
+    body[data-appearance="light"] .sb-round-clock-box,
+    body[data-appearance="light"] .sb-calendar-box {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(242, 242, 247, 0.64) 100%);
+      border: 1px solid rgba(0, 0, 0, 0.10);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        0 16px 38px rgba(0, 0, 0, 0.14);
+      backdrop-filter: saturate(185%) blur(24px);
+      -webkit-backdrop-filter: saturate(185%) blur(24px);
+    }
+
+    body[data-appearance="light"] #sbAnalogSvg text[fill="#ffffff"],
+    body[data-appearance="light"] #sbAnalogSvg g[fill="#ffffff"] {
+      fill: #1d1d1f;
+    }
+
+    body[data-appearance="light"] #sbRoundClockSvg text,
+    body[data-appearance="light"] #sbRoundClockSvg line[stroke="#ffffff"] {
+      fill: #1d1d1f;
+      stroke: #1d1d1f;
+    }
+
+    body[data-appearance="light"] .sb-cal-day {
+      color: #1d1d1f;
+    }
+
   </style>
 </head>
 <body data-theme="oled-black" data-layout="split" data-app-mode="standby" class="hide-weather">
