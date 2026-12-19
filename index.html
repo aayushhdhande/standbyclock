@@ -168,6 +168,9 @@
       overflow: hidden;
       pointer-events: none;
       display: none;
+      contain: strict;
+      transform: translateZ(0);
+      will-change: transform;
     }
 
     body[data-app-mode="classic"].has-custom-bg #bgMediaLayer {
@@ -185,6 +188,8 @@
       object-fit: cover;
       object-position: center;
       display: none;
+      transform: translateZ(0);
+      backface-visibility: hidden;
     }
 
     .bg-media-layer img.is-active,
@@ -276,6 +281,7 @@
       z-index: 1;
       background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.48) 100%);
       pointer-events: none;
+      transform: translateZ(0);
     }
 
     /* ==========================================================================
@@ -1211,8 +1217,9 @@
       line-height: 0.85;
       white-space: nowrap;
       isolation: isolate;
-      transform: scale(var(--clock-scale));
+      transform: scale(var(--clock-scale)) translateZ(0);
       transform-origin: center center;
+      will-change: transform;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -1938,8 +1945,8 @@
       background-image: none;
       border: 1px solid var(--hig-separator);
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--hig-label-secondary);
       font-family: var(--font-system);
       font-size: 0.78rem;
@@ -1993,8 +2000,8 @@
       background-image: none;
       border: 1px solid var(--hig-separator);
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
     .sb-style-btn {
@@ -2081,8 +2088,8 @@
       letter-spacing: 0.01em;
       cursor: pointer;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.46);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
     }
 
@@ -3564,8 +3571,12 @@
     }
     .apple-standby-stage,
     .standby-stage {
-      filter: brightness(var(--clock-brightness, 1));
+      filter: none;
       transition: filter 0.14s ease;
+    }
+    body.is-clock-dimmed .apple-standby-stage,
+    body.is-clock-dimmed .standby-stage {
+      filter: brightness(var(--clock-brightness, 1));
     }
 
     body.hide-date #sbAnalogPortDateAperture,
@@ -5592,33 +5603,42 @@
       var calWeekStart = safeGetNumber('standby_cal_week_start_v1', 0) === 1 ? 1 : 0;
       let lastRenderedCalKey = '';
 
+      let cachedFmtTz = null;
+      let cachedMainFmt = null;
+      let cachedMonthFmt = null;
+      let lastClockTextKey = '';
+
       function getISTParts(now) {
         let tz = activeTimezone || 'Asia/Kolkata';
         try {
-          const formatter = new Intl.DateTimeFormat('en-GB', {
-            timeZone: tz,
-            hour12: false,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-          });
-          const parts = formatter.formatToParts(now);
+          if (cachedFmtTz !== tz || !cachedMainFmt || !cachedMonthFmt) {
+            cachedMainFmt = new Intl.DateTimeFormat('en-GB', {
+              timeZone: tz,
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            });
+            cachedMonthFmt = new Intl.DateTimeFormat('en-GB', {
+              timeZone: tz,
+              month: 'numeric'
+            });
+            cachedFmtTz = tz;
+          }
+          const parts = cachedMainFmt.formatToParts(now);
           const map = {};
           for (let i = 0; i < parts.length; i++) {
             map[parts[i].type] = parts[i].value;
           }
-          const numMonthFmt = new Intl.DateTimeFormat('en-GB', {
-            timeZone: tz,
-            month: 'numeric'
-          });
-          map.monthNumeric = parseInt(numMonthFmt.format(now), 10);
+          map.monthNumeric = parseInt(cachedMonthFmt.format(now), 10);
           return map;
         } catch (e) {
           activeTimezone = 'Asia/Kolkata';
+          cachedFmtTz = null;
           return getISTParts(now);
         }
       }
@@ -5690,31 +5710,61 @@
         const minutesPadded = String(minute).padStart(2, '0');
         const secondsPadded = String(second).padStart(2, '0');
 
-        // 1. Classic Reference Clock
-        clockHoursEl.textContent = hoursPadded;
-        clockMinutesEl.textContent = minutesPadded;
-        clockSecondsEl.textContent = secondsPadded;
-        clockAmPmEl.textContent = ampm;
-
         const weekdayStr = ist.weekday || 'Tuesday';
         const weekdayAbbr = weekdayStr.slice(0, 3).toUpperCase();
         const dayInt = parseInt(ist.day || '1', 10);
         const monthUpper = (ist.month || 'DECEMBER').toUpperCase();
         const yearInt = parseInt(ist.year || '2026', 10);
 
-        clockWeekdayEl.textContent = weekdayStr;
-        if (dateFormatStyle === 'numeric') {
-          const mNum = String(ist.monthNumeric || 1).padStart(2, '0');
-          const dNum = String(dayInt).padStart(2, '0');
-          clockFullDateEl.textContent = `${dNum} / ${mNum} / ${yearInt}`;
-        } else if (dateFormatStyle === 'long') {
-          const monthTitle = ist.month || 'December';
-          clockFullDateEl.textContent = `${monthTitle} ${dayInt}, ${yearInt}`;
-        } else {
-          clockFullDateEl.innerHTML = `${dayInt}<sup class="ref-date-ordinal">${getOrdinalSuffix(dayInt)}</sup> ${monthUpper} ${yearInt}`;
+        // Update text DOM only when the displayed second / date / format actually changes
+        const textKey = `${hour24}-${minute}-${second}-${dayInt}-${monthUpper}-${yearInt}-${use24HourFormat}-${dateFormatStyle}-${activeTimezone}`;
+        if (textKey !== lastClockTextKey) {
+          lastClockTextKey = textKey;
+
+          // 1. Classic Reference Clock
+          clockHoursEl.textContent = hoursPadded;
+          clockMinutesEl.textContent = minutesPadded;
+          clockSecondsEl.textContent = secondsPadded;
+          clockAmPmEl.textContent = ampm;
+
+          clockWeekdayEl.textContent = weekdayStr;
+          if (dateFormatStyle === 'numeric') {
+            const mNum = String(ist.monthNumeric || 1).padStart(2, '0');
+            const dNum = String(dayInt).padStart(2, '0');
+            clockFullDateEl.textContent = `${dNum} / ${mNum} / ${yearInt}`;
+          } else if (dateFormatStyle === 'long') {
+            const monthTitle = ist.month || 'December';
+            clockFullDateEl.textContent = `${monthTitle} ${dayInt}, ${yearInt}`;
+          } else {
+            clockFullDateEl.innerHTML = `${dayInt}<sup class="ref-date-ordinal">${getOrdinalSuffix(dayInt)}</sup> ${monthUpper} ${yearInt}`;
+          }
+
+          sbAnalogDayAbbr.textContent = weekdayAbbr;
+          sbAnalogDayNum.textContent = String(dayInt);
+          if (sbAnalogPortDayAbbr) sbAnalogPortDayAbbr.textContent = weekdayAbbr;
+          if (sbAnalogPortDayNum) sbAnalogPortDayNum.textContent = String(dayInt);
+          if (sbFloatPortDay) sbFloatPortDay.textContent = weekdayAbbr;
+          if (sbFloatPortDayNum) sbFloatPortDayNum.textContent = String(dayInt);
+          if (sbFloatPortMonth) sbFloatPortMonth.textContent = monthUpper.slice(0, 3);
+
+          sbCalMonthTitle.textContent = monthUpper;
+          renderMonthlyCalendar(yearInt, (ist.monthNumeric || 12) - 1, dayInt);
+
+          // 3. StandBy Style 3 Digital (Exact Apple StandBy Digital vector numerals)
+          const digitalTimeStr = (use24HourFormat ? hoursPadded : String(displayHour)) + ':' + minutesPadded;
+          renderAppleDigitalTime(digitalTimeStr);
+          sbDigitalDayAbbr.textContent = weekdayAbbr;
+          sbDigitalDayNum.textContent = String(dayInt);
+          if (sbDigitalSec) sbDigitalSec.textContent = secondsPadded;
+
+          // 4. StandBy Style 4 Float Bubble Digits (Always 2-digit HH:MM for symmetrical 4-digit overlap)
+          sbFloatD1.textContent = hoursPadded[0];
+          sbFloatD2.textContent = hoursPadded[1];
+          sbFloatD3.textContent = minutesPadded[0];
+          sbFloatD4.textContent = minutesPadded[1];
         }
 
-        // 2. StandBy Style 1 & 2 Analog Hands (Smooth IST Sweep)
+        // 2. Smooth Analog Hand Sweep (update only visible analog face during 60fps loop)
         const secFloat = second + ms / 1000;
         const minFloat = minute + secFloat / 60;
         const hrFloat = (hour24 % 12) + minFloat / 60;
@@ -5723,40 +5773,18 @@
         const minDeg = minFloat * 6;
         const hrDeg = hrFloat * 30;
 
-        sbAnalogHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 500 250)`);
-        sbAnalogMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 500 250)`);
-        sbAnalogSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 500 250)`);
-        sbAnalogDayAbbr.textContent = weekdayAbbr;
-        sbAnalogDayNum.textContent = String(dayInt);
-
-        if (sbAnalogPortHourHand) sbAnalogPortHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 250 380)`);
-        if (sbAnalogPortMinuteHand) sbAnalogPortMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 250 380)`);
-        if (sbAnalogPortSecondHand) sbAnalogPortSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 250 380)`);
-        if (sbAnalogPortDayAbbr) sbAnalogPortDayAbbr.textContent = weekdayAbbr;
-        if (sbAnalogPortDayNum) sbAnalogPortDayNum.textContent = String(dayInt);
-        if (sbFloatPortDay) sbFloatPortDay.textContent = weekdayAbbr;
-        if (sbFloatPortDayNum) sbFloatPortDayNum.textContent = String(dayInt);
-        if (sbFloatPortMonth) sbFloatPortMonth.textContent = monthUpper.slice(0, 3);
-
-        sbRoundHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 200 200)`);
-        sbRoundMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 200 200)`);
-        sbRoundSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 200 200)`);
-
-        sbCalMonthTitle.textContent = monthUpper;
-        renderMonthlyCalendar(yearInt, (ist.monthNumeric || 12) - 1, dayInt);
-
-        // 3. StandBy Style 3 Digital (Exact Apple StandBy Digital vector numerals)
-        const digitalTimeStr = (use24HourFormat ? hoursPadded : String(displayHour)) + ':' + minutesPadded;
-        renderAppleDigitalTime(digitalTimeStr);
-        sbDigitalDayAbbr.textContent = weekdayAbbr;
-        sbDigitalDayNum.textContent = String(dayInt);
-        if (sbDigitalSec) sbDigitalSec.textContent = secondsPadded;
-
-        // 4. StandBy Style 4 Float Bubble Digits (Always 2-digit HH:MM for symmetrical 4-digit overlap)
-        sbFloatD1.textContent = hoursPadded[0];
-        sbFloatD2.textContent = hoursPadded[1];
-        sbFloatD3.textContent = minutesPadded[0];
-        sbFloatD4.textContent = minutesPadded[1];
+        if (currentAppMode === 'standby' && currentStandbyStyle === 'calendar') {
+          sbRoundHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 200 200)`);
+          sbRoundMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 200 200)`);
+          sbRoundSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 200 200)`);
+        } else {
+          sbAnalogHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 500 250)`);
+          sbAnalogMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 500 250)`);
+          sbAnalogSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 500 250)`);
+          if (sbAnalogPortHourHand) sbAnalogPortHourHand.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 250 380)`);
+          if (sbAnalogPortMinuteHand) sbAnalogPortMinuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 250 380)`);
+          if (sbAnalogPortSecondHand) sbAnalogPortSecondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 250 380)`);
+        }
       }
 
       // Battery-smart 60fps loop: runs RAF ONLY when an analog sweep clock is visible and tab is active
@@ -7492,6 +7520,7 @@
         clockBrightnessPct = clamped;
         safeSetStorage('standby_clock_brightness_v1', clamped);
         document.documentElement.style.setProperty('--clock-brightness', (clamped / 100).toFixed(2));
+        document.body.classList.toggle('is-clock-dimmed', clamped < 100);
         if (qccClockBrightnessSlider) {
           qccClockBrightnessSlider.value = String(clamped);
           updateSliderFill(qccClockBrightnessSlider);
@@ -8216,14 +8245,15 @@
       requestScreenWakeLock();
 
       /* ========================================================================
-         OFFLINE FONT ENGINE (IndexedDB) & OVERNIGHT TABLET CACHE API
-         Caches all Google Fonts (.woff2) + page + local MP4 for 100% offline use
+         OFFLINE ENGINE: Service Worker (PWA) + Cache API + IndexedDB Fonts
+         Caches app HTML + local 1440p MP4 (with Range support) + Google Fonts
          ======================================================================== */
       const OFFLINE_FONT_DB = 'standby_offline_fonts_db_v1';
       const OFFLINE_FONT_STORE = 'assets';
       const OFFLINE_FONT_KEY = 'google_fonts_inlined_css_v1';
-      const OFFLINE_CACHE_NAME = 'standby-clock-offline-v1';
+      const OFFLINE_CACHE_NAME = 'standby-clock-offline-v3';
       const GOOGLE_FONTS_CSS_URL = 'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Bebas+Neue&family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&display=swap';
+      const OFFLINE_VIDEO_URL = new URL('./topographic_loop_1440p_slower.mp4', window.location.href).href;
 
       const offlineStatusDotEl = document.getElementById('offlineStatusDot');
       const offlineStatusTextEl = document.getElementById('offlineStatusText');
@@ -8233,6 +8263,14 @@
       function setOfflineStatusUI(text, syncing) {
         if (offlineStatusTextEl) offlineStatusTextEl.textContent = text;
         if (offlineStatusDotEl) offlineStatusDotEl.classList.toggle('is-syncing', Boolean(syncing));
+      }
+
+      function isHttpOrigin() {
+        return /^https?:$/.test(window.location.protocol);
+      }
+
+      function getCleanPageUrl() {
+        return window.location.href.split('#')[0];
       }
 
       function openOfflineDb() {
@@ -8286,13 +8324,113 @@
         });
       }
 
+      async function ensureServiceWorkerReady() {
+        if (!isHttpOrigin() || !('serviceWorker' in navigator)) return null;
+        try {
+          const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+          if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          const readyReg = await navigator.serviceWorker.ready;
+          return readyReg;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function verifyOfflineCacheStatus() {
+        const hasFonts = Boolean(await idbGet(OFFLINE_FONT_KEY));
+        if (!isHttpOrigin() || !('caches' in window)) {
+          return { http: false, swActive: false, pageCached: false, videoCached: false, hasFonts };
+        }
+        let swActive = false;
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration('./');
+            swActive = Boolean(reg && (reg.active || navigator.serviceWorker.controller));
+          }
+        } catch (e) {}
+        let pageCached = false;
+        let videoCached = false;
+        try {
+          const cache = await caches.open(OFFLINE_CACHE_NAME);
+          pageCached = Boolean(await cache.match(getCleanPageUrl()));
+          videoCached = Boolean(await cache.match(OFFLINE_VIDEO_URL));
+        } catch (e) {}
+        return { http: true, swActive, pageCached, videoCached, hasFonts };
+      }
+
+      function formatOfflineStatus(st, isOffline) {
+        if (!st.http) {
+          return st.hasFonts
+            ? 'Local File • Fonts Cached (Use HTTPS for full SW)'
+            : 'Local File • Open via HTTPS/localhost for offline';
+        }
+        const parts = [];
+        if (st.pageCached) parts.push('App');
+        if (st.videoCached) parts.push('Video');
+        if (st.hasFonts) parts.push('Fonts');
+        if (st.swActive && st.pageCached && st.videoCached && st.hasFonts) {
+          return isOffline
+            ? 'Offline Mode • App, Video & Fonts Active'
+            : 'Offline Ready • App, Video & Fonts Cached';
+        }
+        if (st.swActive && st.pageCached && st.videoCached) {
+          return isOffline
+            ? 'Offline Mode • App & Video Active (System Fonts)'
+            : 'App & Video Cached • Fonts Pending';
+        }
+        if (parts.length > 0) {
+          return `Partial Cache: ${parts.join(', ')}${st.swActive ? '' : ' (No SW)'}`;
+        }
+        return isOffline ? 'Offline • Not Fully Cached Yet' : 'Not Cached Yet • Tap Cache Offline';
+      }
+
+      async function cacheUrlIntoCache(cache, url, forceReload) {
+        try {
+          const resp = await fetch(url, { cache: forceReload ? 'reload' : 'default', credentials: 'same-origin' });
+          if (resp && resp.ok && resp.status === 200) {
+            await cache.put(url, resp.clone());
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
       async function cacheAllFontsAndAssetsOffline(forceRefresh) {
         if (!navigator.onLine) {
-          const existing = await idbGet(OFFLINE_FONT_KEY);
-          setOfflineStatusUI(existing ? 'Offline Mode • Fonts Active' : 'Offline • Using System Fonts', false);
-          return;
+          const st = await verifyOfflineCacheStatus();
+          setOfflineStatusUI(formatOfflineStatus(st, true), false);
+          return st;
         }
-        setOfflineStatusUI('Caching fonts & assets...', true);
+
+        setOfflineStatusUI('Caching app, video & fonts...', true);
+
+        // 1. Register / confirm Service Worker first
+        const swReg = await ensureServiceWorkerReady();
+
+        // 2. Cache current HTML page + local abstract MP4 via Cache API (skip re-fetching already-cached 21MB video unless forced)
+        if (isHttpOrigin() && 'caches' in window) {
+          try {
+            const cache = await caches.open(OFFLINE_CACHE_NAME);
+            const cleanPage = getCleanPageUrl();
+            await cacheUrlIntoCache(cache, cleanPage, Boolean(forceRefresh));
+            const hasVideoAlready = !forceRefresh && Boolean(await cache.match(OFFLINE_VIDEO_URL));
+            if (!hasVideoAlready) {
+              await cacheUrlIntoCache(cache, OFFLINE_VIDEO_URL, Boolean(forceRefresh));
+            }
+            if (forceRefresh && swReg && swReg.active) {
+              try {
+                await new Promise((resolve) => {
+                  const ch = new MessageChannel();
+                  const timer = setTimeout(resolve, 6000);
+                  ch.port1.onmessage = () => { clearTimeout(timer); resolve(); };
+                  swReg.active.postMessage({ type: 'CACHE_ASSETS', urls: [cleanPage, OFFLINE_VIDEO_URL] }, [ch.port2]);
+                });
+              } catch (e) {}
+            }
+          } catch (e) {}
+        }
+
+        // 3. Cache Google Fonts (.woff2 inlined into IndexedDB ONLY when ALL font files succeed)
         try {
           let cachedCss = forceRefresh ? null : await idbGet(OFFLINE_FONT_KEY);
           if (!cachedCss) {
@@ -8300,6 +8438,7 @@
             if (cssResp.ok) {
               let cssText = await cssResp.text();
               const urlMatches = [...new Set([...cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)].map((m) => m[1]))];
+              let okCount = 0;
               for (const fontUrl of urlMatches) {
                 try {
                   const fResp = await fetch(fontUrl, { mode: 'cors' });
@@ -8307,51 +8446,54 @@
                     const blob = await fResp.blob();
                     const dataUri = await blobToDataUrl(blob);
                     cssText = cssText.split(fontUrl).join(dataUri);
+                    okCount += 1;
                   }
                 } catch (err) {}
               }
-              if (cssText.includes('data:')) {
+              if (urlMatches.length > 0 && okCount === urlMatches.length) {
                 cachedCss = cssText;
                 await idbSet(OFFLINE_FONT_KEY, cachedCss);
                 if (offlineFontsStyleEl) offlineFontsStyleEl.textContent = cachedCss;
               }
             }
           }
+        } catch (e) {}
 
-          // Cache page & local abstract video via Cache API when served over HTTP(S)/localhost
-          if ('caches' in window && /^https?:$/.test(window.location.protocol)) {
-            try {
-              const cache = await caches.open(OFFLINE_CACHE_NAME);
-              await Promise.allSettled([
-                cache.add(window.location.href),
-                cache.add('./topographic_loop_1440p_slower.mp4')
-              ]);
-            } catch (e) {}
-          }
-
-          setOfflineStatusUI(cachedCss ? 'Offline Ready • All Fonts Cached' : 'Offline Ready', false);
-        } catch (e) {
-          setOfflineStatusUI('Offline Ready (Local Fallback)', false);
-        }
+        // 4. Verify what is ACTUALLY stored and report truthfully (never claim fake success)
+        const finalStatus = await verifyOfflineCacheStatus();
+        setOfflineStatusUI(formatOfflineStatus(finalStatus, false), false);
+        return finalStatus;
       }
 
-      // Immediately restore cached offline fonts on startup (works with zero Wi-Fi)
+      // Immediately restore cached fonts, register SW, and refresh app cache when online
       (async function initOfflineSupport() {
         const savedFontCss = await idbGet(OFFLINE_FONT_KEY);
         if (savedFontCss && offlineFontsStyleEl) {
           offlineFontsStyleEl.textContent = savedFontCss;
-          setOfflineStatusUI(navigator.onLine ? 'Offline Ready • All Fonts Cached' : 'Offline Mode • Fonts Active', false);
-        } else {
-          setOfflineStatusUI(navigator.onLine ? 'Syncing fonts for offline...' : 'Offline • System Fonts Active', navigator.onLine);
         }
 
-        const scheduleCache = window.requestIdleCallback || ((fn) => setTimeout(fn, 1800));
-        if (navigator.onLine && !savedFontCss) {
-          scheduleCache(() => cacheAllFontsAndAssetsOffline(false));
+        const initialStatus = await verifyOfflineCacheStatus();
+        setOfflineStatusUI(
+          formatOfflineStatus(initialStatus, !navigator.onLine),
+          navigator.onLine && !(initialStatus.swActive && initialStatus.pageCached && initialStatus.videoCached && initialStatus.hasFonts)
+        );
+
+        if (navigator.onLine) {
+          const scheduleCache = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+          scheduleCache(() => {
+            if (!initialStatus.swActive || !initialStatus.pageCached || !initialStatus.videoCached || !initialStatus.hasFonts) {
+              cacheAllFontsAndAssetsOffline(false);
+            } else {
+              ensureServiceWorkerReady();
+              if (isHttpOrigin() && 'caches' in window) {
+                caches.open(OFFLINE_CACHE_NAME).then((c) => cacheUrlIntoCache(c, getCleanPageUrl(), false)).catch(() => {});
+              }
+            }
+          });
         }
 
         window.addEventListener('online', () => {
-          setOfflineStatusUI('Back Online • Refreshing...', true);
+          setOfflineStatusUI('Back Online • Updating cache...', true);
           updateAboutInfo();
           cacheAllFontsAndAssetsOffline(false);
           if (typeof fetchLiveWeatherForRegion === 'function') {
@@ -8359,8 +8501,9 @@
           }
         });
 
-        window.addEventListener('offline', () => {
-          setOfflineStatusUI('Offline Mode • Running Locally', false);
+        window.addEventListener('offline', async () => {
+          const st = await verifyOfflineCacheStatus();
+          setOfflineStatusUI(formatOfflineStatus(st, true), false);
           updateAboutInfo();
         });
       })();
